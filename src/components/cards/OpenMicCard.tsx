@@ -8,6 +8,8 @@ import { LocationLink } from '@/components/ui/LocationLink';
 import { ImageLightbox } from '@/components/ui/ImageLightbox';
 import { NoSmokeAreaNotice } from '@/components/ui/NoSmokeAreaNotice';
 import { useAuth } from '@/lib/auth-context';
+import { OpenMicPosterFallback } from '@/components/cards/OpenMicPosterFallback';
+import { MarqueeText } from '@/components/ui/MarqueeText';
 
 interface Props {
   mic: Pick<OpenMic, 'id' | 'title' | 'slug' | 'poster' | 'date' | 'time' | 'venue' | 'location' | 'maps_url' | 'capacity' | 'status' | 'registration_status'>;
@@ -49,14 +51,16 @@ export function OpenMicCard({ mic, openMicNumber, confirmedCount, lineup = [], r
           {mic.poster ? (
             <img src={mic.poster} alt={`${mic.title} poster`} width={800} height={1000} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full min-h-[150px] items-center justify-center text-slate-300"><Users className="h-8 w-8" /></span>
+            <OpenMicPosterFallback compact />
           )}
           <div className="absolute left-2 top-2"><StatusBadge status={currentStatus} label={isCompleted ? 'Open Mic Selesai' : undefined} /></div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">
           {openMicNumber !== undefined && <p className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-blue-700">Open Mic #{openMicNumber}</p>}
-          <button onClick={() => router.navigate(`/open-mic/${mic.slug}`)} className="mt-0.5 text-left">
-            <h3 className="line-clamp-2 text-sm font-extrabold leading-tight text-slate-900 transition group-hover:text-blue-700 sm:text-base">{mic.title}</h3>
+          <button onClick={() => router.navigate(`/open-mic/${mic.slug}`)} className="mt-0.5 block w-full min-w-0 text-left">
+            <h3 className="min-h-8 text-sm font-extrabold leading-tight text-slate-900 transition group-hover:text-blue-700 sm:text-base">
+              <MarqueeText text={mic.title} />
+            </h3>
           </button>
           <div className="mt-2 space-y-1 text-xs text-slate-600">
             <div className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 shrink-0 text-blue-600" /><span className="truncate">{formatDate(mic.date)}</span></div>
@@ -106,13 +110,15 @@ export function OpenMicCard({ mic, openMicNumber, confirmedCount, lineup = [], r
               <img src={mic.poster} alt={`${mic.title} poster`} width={800} height={1000} loading="lazy" className={`h-full w-full transition-transform duration-500 ${isCompleted ? 'object-cover grayscale group-hover:scale-105' : 'object-cover hover:scale-105'}`} />
             </button>
           ) : (
-            <button onClick={() => router.navigate(`/open-mic/${mic.slug}`)} className="flex h-full w-full items-center justify-center text-slate-300"><Users className="h-8 w-8" /></button>
+            <button onClick={() => router.navigate(`/open-mic/${mic.slug}`)} aria-label={`Buka detail ${mic.title}`} className={`relative block h-full w-full ${isCompleted ? '' : 'absolute inset-0 z-0'}`}><OpenMicPosterFallback /></button>
           )}
           {!isCompleted && <div className="absolute left-3 top-3"><StatusBadge status={currentStatus} /></div>}
           {!isCompleted && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent px-3 pb-3 pt-20 sm:px-4 sm:pb-4 sm:pt-24">
               {openMicNumber !== undefined && <p className="mb-2 w-fit rounded-sm bg-blue-600 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white sm:text-xs">Open Mic #{openMicNumber}</p>}
-              <h3 className="mb-2 line-clamp-2 break-words text-left text-base font-extrabold leading-5 text-white sm:text-lg sm:leading-6">{mic.title}</h3>
+              <h3 className="mb-2 min-h-10 text-left text-base font-extrabold leading-5 text-white sm:min-h-12 sm:text-lg sm:leading-6">
+                <MarqueeText text={mic.title} />
+              </h3>
               <div className="space-y-1.5 text-left text-xs font-semibold leading-4 text-white sm:text-sm">
                 <div className="flex min-w-0 items-center gap-2"><Calendar className="h-4 w-4 shrink-0 text-sky-300" /><span className="truncate">{formatDate(mic.date)}</span></div>
                 <div className="flex min-w-0 items-center gap-2"><Clock className="h-4 w-4 shrink-0 text-sky-300" /><span className="truncate">{mic.time} WIB</span></div>
@@ -127,7 +133,9 @@ export function OpenMicCard({ mic, openMicNumber, confirmedCount, lineup = [], r
               {openMicNumber !== undefined && <p className="w-fit rounded-md bg-blue-600 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white sm:text-xs">Open Mic #{openMicNumber} Selesai</p>}
             </div>
             <button onClick={() => router.navigate(`/open-mic/${mic.slug}`)} className="text-left">
-              <h3 className="line-clamp-2 text-base font-extrabold leading-tight text-slate-900 transition group-hover:text-blue-700 sm:text-lg">{mic.title}</h3>
+              <h3 className="min-h-10 text-base font-extrabold leading-5 text-slate-900 transition group-hover:text-blue-700 sm:min-h-12 sm:text-lg sm:leading-6">
+                <MarqueeText text={mic.title} />
+              </h3>
             </button>
           </>}
 

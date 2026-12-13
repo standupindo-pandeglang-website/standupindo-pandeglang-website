@@ -11,6 +11,7 @@ import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { EmptyEventState } from '@/components/ui/EmptyEventState';
 import { Modal } from '@/components/ui/Modal';
+import { MarqueeText } from '@/components/ui/MarqueeText';
 import { formatDate, getEventStatus } from '@/lib/format';
 
 type EventSearchLineupEntry = Pick<EventLineupEntry, 'event_id' | 'performer_name' | 'role_category' | 'role_title'> & {
@@ -412,9 +413,7 @@ function CompletedEventCard({ event, router }: { event: EventItem; router: Route
         )}
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-slate-950/40 to-transparent opacity-70" />
       </span>
-      <span className="mt-1.5 block overflow-hidden text-base font-black uppercase leading-5 tracking-normal text-white transition-colors group-hover:text-blue-200 sm:text-lg sm:leading-6">
-        <span className="line-clamp-2">{event.title}</span>
-      </span>
+      <MarqueeText text={event.title} className="mt-1.5 min-h-10 text-base font-black uppercase leading-5 tracking-normal text-white transition-colors group-hover:text-blue-200 sm:min-h-12 sm:text-lg sm:leading-6" />
       <span className="mt-0.5 block h-4 truncate text-[9px] font-extrabold tracking-normal text-amber-300 sm:text-[10px]">
         {shortDate}
       </span>

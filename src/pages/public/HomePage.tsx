@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { Mic, CalendarDays, ArrowRight, Sparkles, Handshake, Drama } from 'lucide-react';
 import { useRestoreScrollPosition, type Router } from '@/lib/router';
 import type { OpenMic, EventItem, Komika, EventTicket, PublicPartnerLogo } from '@/lib/types';
@@ -62,88 +62,394 @@ function HomeSectionHeader({ eyebrow, title, subtitle, icon, iconLabel, onViewAl
   );
 }
 
+function positiveModulo(value: number, divisor: number) {
+  return ((value % divisor) + divisor) % divisor;
+}
+
+function carouselItemOffset(row: HTMLElement, item: HTMLElement) {
+  const rowRect = row.getBoundingClientRect();
+  return item.getBoundingClientRect().left - rowRect.left + row.scrollLeft;
+}
+
+function normalizeCarouselPosition(row: HTMLElement, firstItemOffset: number, loopWidth: number) {
+  const relativePosition = row.scrollLeft - firstItemOffset;
+  row.scrollLeft = firstItemOffset + loopWidth + positiveModulo(relativePosition - loopWidth, loopWidth);
+}
+
+function centeredCarouselChildIndex(row: HTMLElement, childCount: number, firstItemOffset: number, loopWidth: number, itemCenters: number[]) {
+  if (loopWidth <= 0 || childCount === 0 || itemCenters.length !== childCount) return null;
+
+  const centerPosition = row.scrollLeft + row.clientWidth / 2 - firstItemOffset;
+  const repeatIndex = Math.floor(centerPosition / loopWidth);
+  const centerInRepeat = positiveModulo(centerPosition, loopWidth);
+  let closestIndex = 0;
+  let closestRepeatOffset = 0;
+  let closestDistance = Number.POSITIVE_INFINITY;
+
+  itemCenters.forEach((itemCenter, index) => {
+    let distance = itemCenter - centerInRepeat;
+    let repeatOffset = 0;
+    if (distance > loopWidth / 2) {
+      distance -= loopWidth;
+      repeatOffset = -1;
+    } else if (distance < -loopWidth / 2) {
+      distance += loopWidth;
+      repeatOffset = 1;
+    }
+
+    if (Math.abs(distance) < closestDistance) {
+      closestDistance = Math.abs(distance);
+      closestIndex = index;
+      closestRepeatOffset = repeatOffset;
+    }
+  });
+
+  return (repeatIndex + closestRepeatOffset) * childCount + closestIndex;
+}
+
 function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive = false, highlightTone = 'blue', lightLeakSlot, activeLightLeakSlot, loopForward = false }: { children: ReactNode[]; className: string; intervalMs?: number; highlightActive?: boolean; highlightTone?: 'blue' | 'amber'; lightLeakSlot?: 'open-mic' | 'event' | 'komika'; activeLightLeakSlot?: 'open-mic' | 'event' | 'komika' | 'event-cta' | null; loopForward?: boolean }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const activeIndexRef = useRef(0);
   const pausedRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const wrapResetHandlerRef = useRef<(() => void) | null>(null);
-  const wrapResetTimerRef = useRef<number | null>(null);
-  const hasLoopClone = loopForward && isValidElement(children[0]);
+  const [loopActiveChildIndex, setLoopActiveChildIndex] = useState<number | null>(null);
+  const loopActiveChildIndexRef = useRef<number | null>(null);
+  const loopWidthRef = useRef(0);
+  const firstItemOffsetRef = useRef(0);
+  const itemCentersRef = useRef<number[]>([]);
+  const loopInitializedRef = useRef(false);
+  const [repeatCount, setRepeatCount] = useState(3);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const hoveredRef = useRef(false);
+  const draggingRef = useRef(false);
+  const activePointerIdRef = useRef<number | null>(null);
+  const dragStartRef = useRef({ x: 0, y: 0, scrollLeft: 0 });
+  const dragMovedRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const resumeTimerRef = useRef<number | null>(null);
+  const suppressClickTimerRef = useRef<number | null>(null);
+  const isContinuous = loopForward && children.length > 1 && !reducedMotion;
+  const updateLoopHighlight = useCallback(() => {
+    if (!loopForward || !highlightActive) return;
+    const row = rowRef.current;
+    if (!row) return;
+
+    let nextIndex: number | null;
+    if (isContinuous) {
+      nextIndex = centeredCarouselChildIndex(row, children.length, firstItemOffsetRef.current, loopWidthRef.current, itemCentersRef.current);
+    } else {
+      const rowRect = row.getBoundingClientRect();
+      const viewportCenter = row.scrollLeft + row.clientWidth / 2;
+      let closestIndex = 0;
+      let closestDistance = Number.POSITIVE_INFINITY;
+      for (let index = 0; index < children.length; index += 1) {
+        const item = row.children[index] as HTMLElement | undefined;
+        if (!item) break;
+        const itemRect = item.getBoundingClientRect();
+        const itemCenter = itemRect.left - rowRect.left + row.scrollLeft + itemRect.width / 2;
+        const distance = Math.abs(itemCenter - viewportCenter);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = index;
+        }
+      }
+      nextIndex = closestIndex;
+    }
+
+    if (nextIndex !== null && loopActiveChildIndexRef.current !== nextIndex) {
+      loopActiveChildIndexRef.current = nextIndex;
+      setLoopActiveChildIndex(nextIndex);
+    }
+  }, [children.length, highlightActive, isContinuous, loopForward]);
 
   useEffect(() => {
     activeIndexRef.current = 0;
     setActiveIndex(0);
-    if (wrapResetTimerRef.current !== null) window.clearTimeout(wrapResetTimerRef.current);
-    wrapResetTimerRef.current = null;
-    wrapResetHandlerRef.current = null;
+    loopInitializedRef.current = false;
+    loopWidthRef.current = 0;
+    itemCentersRef.current = [];
+    setRepeatCount(3);
+    setLoopActiveChildIndex(null);
+    loopActiveChildIndexRef.current = null;
   }, [children.length]);
 
   useEffect(() => {
-    if (!hasLoopClone) return;
-    const clone = rowRef.current?.children[children.length] as HTMLElement | undefined;
-    if (clone) clone.inert = true;
-  }, [children.length, hasLoopClone]);
+    if (!loopForward) return undefined;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => {
+      setReducedMotion(preference.matches);
+      if (!preference.matches && !hoveredRef.current && !draggingRef.current) pausedRef.current = false;
+    };
+    updatePreference();
+    preference.addEventListener('change', updatePreference);
+    return () => preference.removeEventListener('change', updatePreference);
+  }, [loopForward]);
 
   useEffect(() => {
+    if (!isContinuous) return undefined;
     const row = rowRef.current;
-    if (!row || children.length < 2 || window.matchMedia('(min-width: 1024px)').matches) return;
+    if (!row) return undefined;
+
+    const measure = () => {
+      const firstItem = row.children[0] as HTMLElement | undefined;
+      const nextGroupFirstItem = row.children[children.length] as HTMLElement | undefined;
+      if (!firstItem || !nextGroupFirstItem) return;
+
+      const firstItemOffset = carouselItemOffset(row, firstItem);
+      const loopWidth = carouselItemOffset(row, nextGroupFirstItem) - firstItemOffset;
+      if (loopWidth <= 0) return;
+      itemCentersRef.current = Array.from({ length: children.length }, (_, index) => {
+        const item = row.children[index] as HTMLElement | undefined;
+        return item ? carouselItemOffset(row, item) - firstItemOffset + item.getBoundingClientRect().width / 2 : 0;
+      });
+
+      const previousLoopWidth = loopWidthRef.current;
+      const previousFirstItemOffset = firstItemOffsetRef.current;
+      if (!loopInitializedRef.current) {
+        row.scrollLeft = firstItemOffset + loopWidth;
+        loopInitializedRef.current = true;
+      } else if (previousLoopWidth > 0 && (Math.abs(previousLoopWidth - loopWidth) > 1 || Math.abs(previousFirstItemOffset - firstItemOffset) > 1)) {
+        const progress = positiveModulo(row.scrollLeft - previousFirstItemOffset, previousLoopWidth) / previousLoopWidth;
+        row.scrollLeft = firstItemOffset + loopWidth * (1 + progress);
+      } else {
+        normalizeCarouselPosition(row, firstItemOffset, loopWidth);
+      }
+
+      loopWidthRef.current = loopWidth;
+      firstItemOffsetRef.current = firstItemOffset;
+      const requiredRepeats = Math.max(3, Math.ceil(row.clientWidth / loopWidth) + 2);
+      setRepeatCount((current) => current === requiredRepeats ? current : requiredRepeats);
+
+      if (highlightActive) updateLoopHighlight();
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    const firstItem = row.children[0];
+    const nextGroupFirstItem = row.children[children.length];
+    if (firstItem) observer.observe(firstItem);
+    if (nextGroupFirstItem) observer.observe(nextGroupFirstItem);
+    return () => observer.disconnect();
+  }, [children.length, highlightActive, isContinuous, repeatCount, updateLoopHighlight]);
+
+  useEffect(() => {
+    if (!isContinuous || !highlightActive) return undefined;
+    const row = rowRef.current;
+    if (!row) return undefined;
+
+    let frame = 0;
+    let previousTime = 0;
+    const speed = 40;
+    const animate = (time: number) => {
+      if (!pausedRef.current && !draggingRef.current) {
+        const loopWidth = loopWidthRef.current;
+        if (loopWidth > 0) {
+          const firstItemOffset = firstItemOffsetRef.current;
+          row.scrollLeft += speed * Math.min((time - previousTime) / 1000, 0.05);
+          const relativePosition = row.scrollLeft - firstItemOffset;
+          if (relativePosition < loopWidth || relativePosition >= loopWidth * 2) {
+            normalizeCarouselPosition(row, firstItemOffset, loopWidth);
+          }
+          updateLoopHighlight();
+        }
+      }
+
+      previousTime = time;
+      frame = window.requestAnimationFrame(animate);
+    };
+
+    frame = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frame);
+  }, [children.length, highlightActive, isContinuous, repeatCount, updateLoopHighlight]);
+
+  useEffect(() => {
+    if (!isContinuous) return undefined;
+    const row = rowRef.current;
+    if (!row) return undefined;
+    Array.from(row.children).slice(children.length).forEach((child) => {
+      (child as HTMLElement).inert = true;
+    });
+    return undefined;
+  }, [children.length, isContinuous, repeatCount]);
+
+  useEffect(() => {
+    if (loopForward) return undefined;
+    const row = rowRef.current;
+    if (!row || children.length < 2 || window.matchMedia('(min-width: 1024px)').matches) return undefined;
     const timer = window.setInterval(() => {
       if (pausedRef.current) return;
-      const wrapping = hasLoopClone && activeIndexRef.current === children.length - 1;
       const nextIndex = (activeIndexRef.current + 1) % children.length;
       activeIndexRef.current = nextIndex;
-      const targetIndex = wrapping ? children.length : nextIndex;
-      const nextItem = row.children[targetIndex] as HTMLElement | undefined;
+      const nextItem = row.children[nextIndex] as HTMLElement | undefined;
       if (!nextItem) return;
-      if (highlightActive) setActiveIndex(targetIndex);
+      if (highlightActive) setActiveIndex(nextIndex);
       const rowStyle = window.getComputedStyle(row);
       const scrollPaddingLeft = Number.parseFloat(rowStyle.scrollPaddingLeft);
       const paddingLeft = Number.parseFloat(rowStyle.paddingLeft);
       const scrollInset = Number.isNaN(scrollPaddingLeft) ? (Number.isNaN(paddingLeft) ? 0 : paddingLeft) : scrollPaddingLeft;
       const itemOffset = nextItem.getBoundingClientRect().left - row.getBoundingClientRect().left;
       row.scrollTo({ left: row.scrollLeft + itemOffset - scrollInset, behavior: 'smooth' });
-
-      if (wrapping) {
-        const resetToFirstItem = () => {
-          row.removeEventListener('scrollend', resetToFirstItem);
-          if (wrapResetHandlerRef.current !== resetToFirstItem) return;
-          if (wrapResetTimerRef.current !== null) window.clearTimeout(wrapResetTimerRef.current);
-          wrapResetHandlerRef.current = null;
-          wrapResetTimerRef.current = null;
-          row.scrollLeft = 0;
-          if (highlightActive) setActiveIndex(0);
-        };
-        wrapResetHandlerRef.current = resetToFirstItem;
-        row.addEventListener('scrollend', resetToFirstItem, { once: true });
-        wrapResetTimerRef.current = window.setTimeout(resetToFirstItem, 1000);
-      }
     }, intervalMs);
     return () => {
       window.clearInterval(timer);
-      if (wrapResetHandlerRef.current) row.removeEventListener('scrollend', wrapResetHandlerRef.current);
-      if (wrapResetTimerRef.current !== null) window.clearTimeout(wrapResetTimerRef.current);
-      wrapResetHandlerRef.current = null;
-      wrapResetTimerRef.current = null;
     };
-  }, [children.length, hasLoopClone, highlightActive, intervalMs]);
+  }, [children.length, highlightActive, intervalMs, loopForward]);
 
-  const loopChildren = hasLoopClone && isValidElement(children[0])
-    ? [...children, cloneElement(children[0] as ReactElement<CarouselChildProps>, { key: 'auto-slide-loop-clone', 'aria-hidden': true, tabIndex: -1 })]
-    : children;
+  useEffect(() => () => {
+    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
+  }, []);
+
+  const pauseForInteraction = () => {
+    pausedRef.current = true;
+    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = null;
+  };
+
+  const scheduleResume = () => {
+    if (!loopForward) {
+      pausedRef.current = false;
+      return;
+    }
+    if (hoveredRef.current || draggingRef.current || reducedMotion) return;
+    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = window.setTimeout(() => {
+      if (!hoveredRef.current && !draggingRef.current && !reducedMotion) pausedRef.current = false;
+      resumeTimerRef.current = null;
+    }, 2500);
+  };
+
+  const handlePointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    hoveredRef.current = true;
+    pauseForInteraction();
+  };
+
+  const handlePointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    hoveredRef.current = false;
+    if (activePointerIdRef.current === event.pointerId && !event.currentTarget.hasPointerCapture(event.pointerId)) {
+      activePointerIdRef.current = null;
+      draggingRef.current = false;
+      dragMovedRef.current = false;
+    }
+    scheduleResume();
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!loopForward || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    activePointerIdRef.current = event.pointerId;
+    pauseForInteraction();
+    if ((event.target as HTMLElement).closest('a,button')) return;
+
+    draggingRef.current = true;
+    dragMovedRef.current = false;
+    dragStartRef.current = { x: event.clientX, y: event.clientY, scrollLeft: event.currentTarget.scrollLeft };
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!loopForward || !draggingRef.current || activePointerIdRef.current !== event.pointerId) return;
+    const deltaX = event.clientX - dragStartRef.current.x;
+    const deltaY = event.clientY - dragStartRef.current.y;
+    if (!dragMovedRef.current && (Math.abs(deltaX) < 5 || Math.abs(deltaX) <= Math.abs(deltaY))) return;
+    dragMovedRef.current = true;
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+    event.currentTarget.scrollLeft = dragStartRef.current.scrollLeft - deltaX;
+    const loopWidth = loopWidthRef.current;
+    if (loopWidth > 0) normalizeCarouselPosition(event.currentTarget, firstItemOffsetRef.current, loopWidth);
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!loopForward || activePointerIdRef.current !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    activePointerIdRef.current = null;
+    draggingRef.current = false;
+    if (dragMovedRef.current) {
+      suppressClickRef.current = true;
+      if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
+      suppressClickTimerRef.current = window.setTimeout(() => {
+        suppressClickRef.current = false;
+        suppressClickTimerRef.current = null;
+      }, 350);
+    }
+    dragMovedRef.current = false;
+    scheduleResume();
+  };
+
+  const handleClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!suppressClickRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClickRef.current = false;
+    if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
+    suppressClickTimerRef.current = null;
+  };
+
+  const handleBlurCapture = (event: ReactFocusEvent<HTMLDivElement>) => {
+    const nextTarget = event.relatedTarget;
+    if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) scheduleResume();
+  };
+
+  const handleFocusCapture = () => {
+    if (loopForward) pauseForInteraction();
+  };
+
+  const handleWheel = () => {
+    pauseForInteraction();
+    scheduleResume();
+  };
+
+  const loopChildren = isContinuous
+    ? Array.from({ length: repeatCount }, (_, repeatIndex) => children.map((child, childIndex) => {
+      if (!isValidElement(child)) return child;
+      const carouselChild = child as ReactElement<CarouselChildProps>;
+      const globalIndex = repeatIndex * children.length + childIndex;
+      const activeHighlight = highlightActive && globalIndex === loopActiveChildIndex;
+      return cloneElement(carouselChild, {
+        key: `auto-slide-loop-${repeatIndex}-${carouselChild.key ?? childIndex}`,
+        className: `${carouselChild.props.className ?? ''} ${activeHighlight ? 'relative z-10' : ''}`,
+        'aria-hidden': repeatIndex > 0,
+        tabIndex: repeatIndex > 0 ? -1 : carouselChild.props.tabIndex,
+        'data-carousel-highlight': activeHighlight ? highlightTone : undefined,
+      });
+    })).flat()
+    : children.map((child, index) => {
+      if (!isValidElement(child)) return child;
+      const carouselChild = child as ReactElement<CarouselChildProps>;
+      const activeHighlight = highlightActive && index === activeIndex;
+      return cloneElement(carouselChild, {
+        className: `${carouselChild.props.className ?? ''} ${activeHighlight ? 'relative z-10' : ''}`,
+        'data-carousel-highlight': activeHighlight ? highlightTone : undefined,
+      });
+    });
 
   return (
-    <div ref={rowRef} data-light-leak-active={lightLeakSlot && lightLeakSlot === activeLightLeakSlot ? 'true' : undefined} onMouseEnter={() => { pausedRef.current = true; }} onMouseLeave={() => { pausedRef.current = false; }} onTouchStart={() => { pausedRef.current = true; }} onTouchEnd={() => { pausedRef.current = false; }} className={className}>
-      {loopChildren.map((child, index) => {
-        if (!isValidElement(child)) return child;
-        const carouselChild = child as ReactElement<CarouselChildProps>;
-        const isLoopClone = hasLoopClone && index === children.length;
-        const activeHighlight = highlightActive && index === activeIndex;
-        return cloneElement(carouselChild, {
-          className: `${carouselChild.props.className ?? ''} ${isLoopClone ? 'lg:hidden' : ''} ${activeHighlight ? 'relative z-10' : ''}`,
-          'data-carousel-highlight': activeHighlight ? highlightTone : undefined,
-        });
-      })}
+    <div
+      ref={rowRef}
+      data-light-leak-active={lightLeakSlot && lightLeakSlot === activeLightLeakSlot ? 'true' : undefined}
+      role={loopForward ? 'region' : undefined}
+      aria-label={loopForward ? 'Carousel Komika' : undefined}
+      onMouseEnter={loopForward ? undefined : () => { pausedRef.current = true; }}
+      onMouseLeave={loopForward ? undefined : () => { pausedRef.current = false; }}
+      onTouchStart={loopForward ? undefined : () => { pausedRef.current = true; }}
+      onTouchEnd={loopForward ? undefined : () => { pausedRef.current = false; }}
+      onPointerEnter={loopForward ? handlePointerEnter : undefined}
+      onPointerLeave={loopForward ? handlePointerLeave : undefined}
+      onPointerDown={loopForward ? handlePointerDown : undefined}
+      onPointerMove={loopForward ? handlePointerMove : undefined}
+      onPointerUp={loopForward ? handlePointerUp : undefined}
+      onPointerCancel={loopForward ? handlePointerUp : undefined}
+      onClickCapture={loopForward ? handleClickCapture : undefined}
+      onScroll={loopForward ? updateLoopHighlight : undefined}
+      onWheel={loopForward ? handleWheel : undefined}
+      onFocusCapture={loopForward ? handleFocusCapture : undefined}
+      onBlurCapture={loopForward ? handleBlurCapture : undefined}
+      onDragStart={loopForward ? (event) => event.preventDefault() : undefined}
+      className={className}
+    >
+      {loopChildren}
     </div>
   );
 }
@@ -466,9 +772,9 @@ export function HomePage({ router }: Props) {
             ) : komika.length === 0 ? (
               <EmptyState title="Belum ada komika." />
             ) : (
-              <AutoSlideRow intervalMs={2500} highlightActive lightLeakSlot="komika" activeLightLeakSlot={activeLightLeakSlot} loopForward className="home-stagger -mx-3 flex gap-4 overflow-x-auto px-3 pt-3 pb-6 snap-x snap-mandatory scroll-px-3 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:p-0 lg:scroll-p-0">
+              <AutoSlideRow highlightActive loopForward className="home-komika-carousel home-stagger -mx-3 flex gap-4 overflow-x-auto px-3 pt-3 pb-6 scroll-px-3 lg:mx-0 lg:gap-5 lg:px-0">
                 {komika.map((k) => (
-                  <div key={k.id} className="h-fit min-w-[160px] max-w-[160px] shrink-0 self-start snap-start sm:min-w-[180px] lg:min-w-0 lg:max-w-none">
+                  <div key={k.id} className="home-komika-carousel-item h-fit min-w-[160px] max-w-[160px] shrink-0 self-start sm:min-w-[180px] sm:max-w-[180px]">
                     <KomikaCard komika={k} router={router} />
                   </div>
                 ))}

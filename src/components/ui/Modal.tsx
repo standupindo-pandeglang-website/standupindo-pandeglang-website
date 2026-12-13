@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { acquireBodyScrollLock } from '@/lib/body-scroll-lock';
 
 interface ModalProps {
   open: boolean;
@@ -26,8 +27,7 @@ export function Modal({ open, onClose, title, titleEyebrow, titleLayout = 'inlin
     if (!open) return;
 
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseBodyScrollLock = acquireBodyScrollLock();
     const visualViewport = window.visualViewport;
     let animationFrame = 0;
     const updateViewport = () => {
@@ -52,7 +52,7 @@ export function Modal({ open, onClose, title, titleEyebrow, titleLayout = 'inlin
       window.removeEventListener('resize', updateViewport);
       visualViewport?.removeEventListener('resize', updateViewport);
       visualViewport?.removeEventListener('scroll', updateViewport);
-      document.body.style.overflow = previousOverflow;
+      releaseBodyScrollLock();
     };
   }, [open, onClose]);
 

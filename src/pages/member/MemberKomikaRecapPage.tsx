@@ -221,7 +221,7 @@ export function MemberKomikaRecapPage({ router }: { router: Router }) {
 
         const currentDate = getJakartaToday();
         const currentYear = Number(currentDate.slice(0, 4));
-        const [registrationRows, historyRows, lineupRows, experienceRows] = await Promise.all([
+        const [registrationRows, historyRows, lineupRows, experienceRows, hostRows] = await Promise.all([
           getAllRows((from, to) => supabase.from('open_mic_registrations')
             .select('id, open_mic_id, status, attendance_status')
             .eq('komika_id', profileData.id)
@@ -247,10 +247,19 @@ export function MemberKomikaRecapPage({ router }: { router: Router }) {
             .order('event_date')
             .order('id')
             .range(from, to)),
+          getAllRows((from, to) => supabase.from('open_mic_hosts')
+            .select('id, open_mic_id, komika_id')
+            .eq('komika_id', profileData.id)
+            .order('id')
+            .range(from, to)),
         ]);
 
         const registrations = registrationRows as unknown as RecapRegistration[];
-        const openMicIds = [...new Set(registrations.map((item) => item.open_mic_id))];
+        const hostAssignments = hostRows as unknown as RecapSources['hosts'];
+        const openMicIds = [...new Set([
+          ...registrations.map((item) => item.open_mic_id),
+          ...hostAssignments.map((item) => item.open_mic_id),
+        ])];
         const openMics: RecapOpenMic[] = [];
         for (let offset = 0; offset < openMicIds.length; offset += 200) {
           const ids = openMicIds.slice(offset, offset + 200);
@@ -264,6 +273,7 @@ export function MemberKomikaRecapPage({ router }: { router: Router }) {
         const recapSources: RecapSources = {
           registrations,
           openMics,
+          hosts: hostAssignments,
           history: historyRows as unknown as RecapHistorySubmission[],
           lineups: (lineupRows as unknown as RecapOfficialLineup[]).map((item) => ({
             ...item,
@@ -508,6 +518,13 @@ export function MemberKomikaRecapPage({ router }: { router: Router }) {
                 <ReceiptMetaRow label="Tahun" value={String(recap.year)} />
               </div>
 
+              <section aria-label="Statistik MC" className="space-y-2">
+                <ReceiptRow label="TOTAL MC" value={`${recap.mcTotal} kali`} />
+                <ReceiptRow label="MC Internal Open Mic" value={`${recap.mcOpenMicInternal} kali`} subtle />
+                <ReceiptRow label="MC Internal Event" value={`${recap.mcEventInternal} kali`} subtle />
+                <ReceiptRow label="MC Eksternal" value={`${recap.mcExternal} kali`} subtle />
+              </section>
+              <div className="my-3 border-t border-dashed border-zinc-400" />
               <section aria-label="Statistik Open Mic" className="space-y-2">
                 <ReceiptRow label="TOTAL OPEN MIC" value={`${recap.openMicTotal} kali`} />
                 <ReceiptRow label="Open Mic Internal" value={`${recap.openMicInternal} kali`} subtle />

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Info, Medal, Minus, Send, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowUp, Info, Medal, Send, Trophy } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { SlidingTabIndicator } from '@/components/ui/SlidingTabIndicator';
 import { ShareHomeOpenMicRankingModal } from '@/components/ShareHomeOpenMicRankingModal';
@@ -327,26 +327,23 @@ export function HomeOpenMicRanking({ adminPublished, publishing = false, onPubli
                 const instagramProfile = category === 'non-member' ? getInstagramProfile(entry.instagram) : null;
                 const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
                   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                const previousRank = previousRankings[category][entry.id];
+                const currentRank = currentRankings[category][entry.id];
                 return (
                 <li key={entry.id} className="flex min-h-12 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2">
                   <span className="flex shrink-0 items-center gap-1">
                     <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${index === 0 ? 'bg-amber-100 text-amber-800' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}>
                       {index === 0 ? <Medal aria-hidden="true" className="h-4 w-4" /> : index + 1}
                     </span>
-                    {(() => {
-                      const previousRank = previousRankings[category][entry.id];
-                      const currentRank = currentRankings[category][entry.id];
-                      if (!previousRank) {
-                        return <span className="rounded-full bg-slate-100 px-1 py-0.5 text-[7px] font-bold text-slate-500">BARU</span>;
-                      }
-                      if (currentRank < previousRank) {
-                        return <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-green-600" aria-label={`Naik ${previousRank - currentRank} peringkat`}><ArrowUp className="h-3.5 w-3.5" />{previousRank - currentRank}</span>;
-                      }
-                      if (currentRank > previousRank) {
-                        return <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-red-600" aria-label={`Turun ${currentRank - previousRank} peringkat`}><ArrowDown className="h-3.5 w-3.5" />{currentRank - previousRank}</span>;
-                      }
-                      return <Minus className="h-3.5 w-3.5 text-slate-400" aria-label="Peringkat tetap" />;
-                    })()}
+                    {!previousRank ? (
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[7px] font-bold text-slate-500">BARU</span>
+                    ) : currentRank < previousRank ? (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[8px] font-extrabold leading-none text-emerald-700" aria-label={`Naik ${previousRank - currentRank} peringkat`}><ArrowUp className="h-3 w-3" />{previousRank - currentRank}</span>
+                    ) : currentRank > previousRank ? (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-1.5 py-0.5 text-[8px] font-extrabold leading-none text-red-700" aria-label={`Turun ${currentRank - previousRank} peringkat`}><ArrowDown className="h-3 w-3" />{currentRank - previousRank}</span>
+                    ) : (
+                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[7px] font-bold leading-none text-slate-500" aria-label="Peringkat tetap">TETAP</span>
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
                     {category === 'member' && entry.profileSlug ? (

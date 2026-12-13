@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { acquireBodyScrollLock } from '@/lib/body-scroll-lock';
 
 interface ImageLightboxProps {
   src: string;
@@ -51,11 +52,10 @@ export function ImageLightbox({ src, alt, open, onClose, closeAriaLabel = 'Tutup
       if (e.key === 'ArrowRight') onNext?.();
     };
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseBodyScrollLock = acquireBodyScrollLock();
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
+      releaseBodyScrollLock();
     };
   }, [open, onClose, onNext, onPrevious]);
 

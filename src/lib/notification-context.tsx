@@ -127,7 +127,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             source_id: row.id,
             title: 'Pendaftar Open Mic',
             description: `${row.stage_name || row.registration_id} · Status: ${row.status}`,
-            target_path: `/admin/pendaftar/${encodeURIComponent(row.open_mic_id)}?notificationRegistrationId=${encodeURIComponent(row.id)}`,
+            target_path: `/admin/open-mic-list?notificationRegistrationId=${encodeURIComponent(row.id)}`,
           });
         });
       } else if (source === 'event-participants') {
@@ -213,7 +213,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       sourceId: row.source_id,
       title: row.title,
       description: row.description,
-      targetPath: row.target_path,
+      targetPath: row.source_type === 'open-mic'
+        ? `/admin/open-mic-list?notificationRegistrationId=${encodeURIComponent(row.source_id)}`
+        : row.target_path,
       createdAt: row.created_at,
       readAt: row.read_at,
       status: row.description.split('Status: ').slice(-1)[0] ?? '',

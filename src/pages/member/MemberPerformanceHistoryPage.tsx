@@ -25,6 +25,8 @@ type PerformanceHistoryItem = {
 type McHistoryItem = {
   id: string;
   source: 'internal' | 'external';
+  activityType: 'open-mic' | 'event';
+  status: 'assigned' | 'approved';
   title: string;
   date: string;
   venue: string;
@@ -33,6 +35,21 @@ type McHistoryItem = {
 
 function normalizeHistoryValue(value: string | null | undefined) {
   return (value ?? '').trim().toLocaleLowerCase('id-ID').replace(/\s+/g, ' ');
+}
+
+function historyIdentityKeys(item: { date: string; title: string; venue: string; city: string | null }) {
+  const places = [...new Set([item.venue, item.city].filter((place): place is string => Boolean(place?.trim())))];
+  return places.map((place) => [item.date, normalizeHistoryValue(item.title), normalizeHistoryValue(place)].join('|'));
+}
+
+function getJakartaToday() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  return `${parts.find((part) => part.type === 'year')?.value}-${parts.find((part) => part.type === 'month')?.value}-${parts.find((part) => part.type === 'day')?.value}`;
 }
 
 type ShareSummaryType = 'all' | 'total' | 'internal' | 'external' | 'mc' | 'mc-total' | 'mc-internal' | 'mc-external';
@@ -343,13 +360,53 @@ export function MemberPerformanceHistoryPage({ router, embedded = false }: { rou
         return;
       }
       const mcSubmissions = (mcData as MemberOpenMicHistorySubmission[]) ?? [];
+      const [{ data: hostData, error: hostError }, { data: eventMcData, error: eventMcError }] = await Promise.all([
+        supabase.from('open_mic_hosts')
+          .select('id, open_mic_id')
+          .eq('komika_id', komikaId),
+        supabase.from('event_lineups')
+          .select('id, event_id, event:events!inner(id, title, date, status, published, venue, location)')
+          .eq('komika_id', komikaId)
+          .eq('role_category', 'mc_host')
+          .eq('event.published', true),
+      ]);
+      if (hostError) {
+        console.error('Gagal memuat penugasan MC Open Mic.', hostError);
+        setError(`Riwayat MC Open Mic belum dapat dimuat: ${hostError.message}`);
+      } else if (eventMcError) {
+        console.error('Gagal memuat penugasan MC Event.', eventMcError);
+        setError(`Riwayat MC Event belum dapat dimuat: ${eventMcError.message}`);
+      }
+      const hostAssignments = hostError ? [] : (hostData ?? []) as Array<{ id: string; open_mic_id: string }>;
+      const hostOpenMicIds = new Set(hostAssignments.map((assignment) => assignment.open_mic_id));
+      const jakartaToday = getJakartaToday();
+      const eventMcAssignments = eventMcError ? [] : (eventMcData ?? []) as Array<{
+        id: string;
+        event_id: string;
+        event: {
+          title: string;
+          date: string;
+          status: string;
+          venue: string | null;
+          location: string | null;
+        } | Array<{
+          title: string;
+          date: string;
+          status: string;
+          venue: string | null;
+          location: string | null;
+        }> | null;
+      }>;
       setMemberIdentity({
         stageName: komikaRow?.stage_name?.trim() || komikaRow?.full_name?.trim() || '',
         community: registrations.find((registration) => registration.community?.trim())?.community?.trim() ?? '',
         instagram: instagramHandle(komikaRow?.instagram_url?.trim() || registrations.find((registration) => registration.instagram?.trim())?.instagram?.trim() || ''),
         photo: komikaRow?.photo?.trim() ?? '',
       });
-      const openMicIds = registrations.map((registration) => registration.open_mic_id);
+      const openMicIds = [...new Set([
+        ...registrations.map((registration) => registration.open_mic_id),
+        ...hostAssignments.map((assignment) => assignment.open_mic_id),
+      ])];
       const { data: openMicData, error: openMicError } = openMicIds.length > 0
         ? await supabase.from('open_mics').select('*').in('id', openMicIds)
         : { data: [], error: null };
@@ -389,6 +446,57 @@ export function MemberPerformanceHistoryPage({ router, embedded = false }: { rou
           alsoMc: isMc,
         };
       });
+      const openMicMcItems: McHistoryItem[] = hostAssignments.flatMap((assignment) => {
+        const openMic = openMicById.get(assignment.open_mic_id);
+        return openMic && openMic.status !== 'cancelled' && openMic.date <= jakartaToday ? [{
+          id: `open-mic-host-${assignment.id}`,
+          source: 'internal' as const,
+          activityType: 'open-mic' as const,
+          status: 'assigned' as const,
+          title: openMic.title,
+          date: openMic.date,
+          venue: openMic.venue,
+          city: openMic.location,
+        }] : [];
+      });
+      const eventMcItems: McHistoryItem[] = eventMcAssignments.flatMap((assignment) => {
+        const event = Array.isArray(assignment.event) ? assignment.event[0] : assignment.event;
+        return event && event.status !== 'cancelled' && event.date <= jakartaToday ? [{
+          id: `event-host-${assignment.id}`,
+          source: 'internal' as const,
+          activityType: 'event' as const,
+          status: 'assigned' as const,
+          title: event.title,
+          date: event.date,
+          venue: event.venue ?? event.location ?? 'Lokasi tidak tersedia',
+          city: event.location,
+        }] : [];
+      });
+      const internalHostKeys = new Set(openMicMcItems.flatMap(historyIdentityKeys));
+      const eventHostKeys = new Set(eventMcItems.flatMap(historyIdentityKeys));
+      const submittedMcItems: McHistoryItem[] = mcSubmissions.flatMap((submission) => {
+        const activityType = submission.activity_type === 'mc_internal' ? 'open-mic' : 'event';
+        const identities = historyIdentityKeys({
+          date: submission.event_date,
+          title: submission.title,
+          venue: submission.venue,
+          city: submission.city,
+        });
+        if (submission.activity_type === 'mc_internal'
+          && ((submission.internal_open_mic_id && hostOpenMicIds.has(submission.internal_open_mic_id))
+            || identities.some((identity) => internalHostKeys.has(identity)))) return [];
+        if (submission.activity_type === 'mc_external' && identities.some((identity) => eventHostKeys.has(identity))) return [];
+        return [{
+          id: submission.id,
+          source: submission.activity_type === 'mc_internal' ? 'internal' as const : 'external' as const,
+          activityType,
+          status: 'approved' as const,
+          title: submission.title,
+          date: submission.event_date,
+          venue: submission.venue,
+          city: submission.city,
+        }];
+      });
       const mcExternalEventKeys = new Set(mcSubmissions
         .filter((submission) => submission.activity_type === 'mc_external')
         .map((submission) => [submission.event_date, normalizeHistoryValue(submission.title), normalizeHistoryValue(submission.venue)].join('|')));
@@ -403,14 +511,7 @@ export function MemberPerformanceHistoryPage({ router, embedded = false }: { rou
       }));
 
       setItems([...internalItems, ...externalItems]);
-      setMcItems(mcSubmissions.map((submission) => ({
-        id: submission.id,
-        source: submission.activity_type === 'mc_internal' ? 'internal' : 'external',
-        title: submission.title,
-        date: submission.event_date,
-        venue: submission.venue,
-        city: submission.city,
-      })));
+      setMcItems([...openMicMcItems, ...eventMcItems, ...submittedMcItems]);
       setLoading(false);
     })();
   }, [user?.id]);
@@ -671,12 +772,15 @@ export function MemberPerformanceHistoryPage({ router, embedded = false }: { rou
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="break-words text-base font-black leading-6 text-slate-950">{item.title}</h3>
-                      <span className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${item.source === 'internal' ? 'bg-blue-100 text-blue-800' : 'bg-violet-100 text-violet-800'}`}>
-                        {item.source === 'internal' ? <Building2 className="h-3.5 w-3.5" /> : <Globe2 className="h-3.5 w-3.5" />}
-                        MC {item.source === 'internal' ? 'Internal' : 'Eksternal'}
-                      </span>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        <span className="inline-flex items-center rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-800">{item.activityType === 'open-mic' ? 'Open Mic' : 'Event'}</span>
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${item.source === 'internal' ? 'bg-blue-100 text-blue-800' : 'bg-violet-100 text-violet-800'}`}>
+                          {item.source === 'internal' ? <Building2 className="h-3.5 w-3.5" /> : <Globe2 className="h-3.5 w-3.5" />}
+                          {item.source === 'internal' ? 'Internal' : 'Eksternal'}
+                        </span>
+                      </div>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1.5 text-xs font-bold text-emerald-800"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />Disetujui</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1.5 text-xs font-bold text-emerald-800"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />{item.status === 'assigned' ? 'Ditugaskan' : 'Disetujui'}</span>
                   </div>
                   <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 text-sm font-medium text-slate-700">
                     <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-violet-600" />{formatDate(item.date)}</span>

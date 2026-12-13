@@ -16,6 +16,12 @@ export interface RecapRegistration {
   status: string;
 }
 
+export interface RecapOpenMicHost {
+  id: string;
+  open_mic_id: string;
+  komika_id: string;
+}
+
 export interface RecapHistorySubmission {
   id: string;
   activity_type: 'performance' | 'mc_internal' | 'mc_external' | null;
@@ -58,6 +64,7 @@ export interface RecapStageExperience {
 export interface RecapSources {
   registrations: RecapRegistration[];
   openMics: RecapOpenMic[];
+  hosts: RecapOpenMicHost[];
   history: RecapHistorySubmission[];
   lineups: RecapOfficialLineup[];
   experiences: RecapStageExperience[];
@@ -74,6 +81,10 @@ export interface RecapStage {
 
 export interface KomikaYearRecap {
   year: number;
+  mcTotal: number;
+  mcOpenMicInternal: number;
+  mcEventInternal: number;
+  mcExternal: number;
   openMicTotal: number;
   openMicInternal: number;
   openMicExternal: number;
@@ -86,6 +97,10 @@ export interface KomikaYearRecap {
 }
 
 export interface KomikaLifetimeActivity {
+  mcTotal: number;
+  mcOpenMicInternal: number;
+  mcEventInternal: number;
+  mcExternal: number;
   openMicTotal: number;
   openMicInternal: number;
   openMicExternal: number;
@@ -187,6 +202,14 @@ function getEligibleOpenMics(sources: RecapSources, today: string) {
   return { eligible, missingDetails: registrations.filter((item) => !openMicById.has(item.open_mic_id)).length };
 }
 
+function getEligibleOpenMicHosts(sources: RecapSources, today: string) {
+  const openMicById = new Map(sources.openMics.map((item) => [item.id, item]));
+  return sources.hosts.flatMap((host) => {
+    const openMic = openMicById.get(host.open_mic_id);
+    return openMic && isCompletedEvent(openMic.status, openMic.date, today) ? [{ host, openMic }] : [];
+  });
+}
+
 function eligibleHistory(sources: RecapSources, today: string) {
   return sources.history.filter((item) => item.status === 'approved' && isEligibleDate(item.event_date, today));
 }
@@ -200,14 +223,21 @@ function eligibleExperiences(sources: RecapSources, today: string) {
   return sources.experiences.filter((item) => isEligibleDate(item.event_date, today));
 }
 
+function isMcExperience(role: string, customRole: string | null) {
+  const normalizedRole = normalizeRecapText(role === 'Lainnya' ? customRole : role);
+  return normalizedRole === 'mc' || normalizedRole === 'mc host' || normalizedRole === 'host';
+}
+
 export function getKomikaRecapYears(sources: RecapSources, currentYear: number, today: string) {
   const years = new Set<number>([currentYear]);
   const { eligible: openMics } = getEligibleOpenMics(sources, today);
+  const hostOpenMics = getEligibleOpenMicHosts(sources, today);
   const history = eligibleHistory(sources, today);
   const lineups = eligibleOfficialLineups(sources, today);
   const experiences = eligibleExperiences(sources, today);
 
   for (const { openMic } of openMics) years.add(Number(openMic.date.slice(0, 4)));
+  for (const { openMic } of hostOpenMics) years.add(Number(openMic.date.slice(0, 4)));
   for (const item of history) years.add(Number(item.event_date.slice(0, 4)));
   for (const item of lineups) years.add(Number(item.event!.date.slice(0, 4)));
   for (const item of experiences) years.add(Number(item.event_date.slice(0, 4)));
@@ -218,18 +248,57 @@ export function getKomikaRecapYears(sources: RecapSources, currentYear: number, 
 export function buildKomikaYearRecap(sources: RecapSources, year: number, today: string): KomikaYearRecap {
   const yearOpenMics = getEligibleOpenMics(sources, today).eligible
     .filter(({ openMic }) => hasYear(openMic.date, year));
+  const yearHosts = getEligibleOpenMicHosts(sources, today)
+    .filter(({ openMic }) => hasYear(openMic.date, year));
   const yearHistory = eligibleHistory(sources, today).filter((item) => hasYear(item.event_date, year));
   const yearLineups = eligibleOfficialLineups(sources, today).filter((item) => hasYear(item.event!.date, year));
   const yearExperiences = eligibleExperiences(sources, today).filter((item) => hasYear(item.event_date, year));
 
   const internalOpenMicById = new Map(yearOpenMics.map(({ openMic }) => [openMic.id, openMic]));
+  const stageOpenMicById = new Map([
+    ...internalOpenMicById.entries(),
+    ...yearHosts.map(({ openMic }) => [openMic.id, openMic] as const),
+  ]);
   const internalOpenMicKeys = new Set([...internalOpenMicById.values()].map((item) => eventKey(item.date, item.title, item.location || item.venue)));
+  const openMicIdByEventKey = new Map([...stageOpenMicById.values()].map((item) => [
+    eventKey(item.date, item.title, item.location || item.venue),
+    item.id,
+  ]));
   const externalPerformanceKeys = new Set(yearHistory
     .filter((item) => historyType(item) === 'performance')
     .map((item) => eventKey(item.event_date, item.title, item.city || item.venue))
     .filter((key) => !internalOpenMicKeys.has(key)));
   const officialById = new Map(yearLineups.map((item) => [item.event_id, item.event! ]));
   const officialKeys = new Set([...officialById.values()].map((item) => eventKey(item.date, item.title, item.location || item.venue)));
+  const mcOpenMicKeys = new Set(yearHosts.map(({ openMic }) => `open-mic:${openMic.id}`));
+  const mcOpenMicEventKeys = new Set(yearHosts.map(({ openMic }) =>
+    eventKey(openMic.date, openMic.title, openMic.location || openMic.venue)));
+  for (const item of yearHistory.filter((historyItem) => historyType(historyItem) === 'mc_internal')) {
+    const identity = eventKey(item.event_date, item.title, item.city || item.venue);
+    const matchingOpenMicId = item.internal_open_mic_id || openMicIdByEventKey.get(identity);
+    mcOpenMicKeys.add(matchingOpenMicId ? `open-mic:${matchingOpenMicId}` : identity);
+    mcOpenMicEventKeys.add(identity);
+  }
+  const mcInternalEventKeys = new Set<string>();
+  for (const item of yearLineups.filter((lineup) => lineup.role_category === 'mc_host')) {
+    mcInternalEventKeys.add(eventKey(item.event!.date, item.event!.title, item.event!.location || item.event!.venue));
+  }
+  for (const item of yearExperiences.filter((experience) => isStandupindoOrganizer(experience.organizer)
+    && isMcExperience(experience.role, experience.custom_role))) {
+    const matchingOfficialEvent = [...officialById.values()].find((event) => matchesOfficialExperience(item, event));
+    mcInternalEventKeys.add(matchingOfficialEvent
+      ? eventKey(matchingOfficialEvent.date, matchingOfficialEvent.title, matchingOfficialEvent.location || matchingOfficialEvent.venue)
+      : eventKey(item.event_date, item.event_name, item.city));
+  }
+  const internalMcEventIdentities = new Set([...mcOpenMicEventKeys, ...mcInternalEventKeys]);
+  const mcExternalKeys = new Set(yearHistory
+    .filter((item) => historyType(item) === 'mc_external')
+    .map((item) => eventKey(item.event_date, item.title, item.city || item.venue)));
+  for (const item of yearExperiences.filter((experience) => !isStandupindoOrganizer(experience.organizer)
+    && isMcExperience(experience.role, experience.custom_role))) {
+    mcExternalKeys.add(eventKey(item.event_date, item.event_name, item.city));
+  }
+  internalMcEventIdentities.forEach((identity) => mcExternalKeys.delete(identity));
   const externalExperienceByKey = new Map<string, RecapStageExperience>();
   for (const item of yearExperiences) {
     if (isStandupindoOrganizer(item.organizer)) continue;
@@ -269,6 +338,17 @@ export function buildKomikaYearRecap(sources: RecapSources, year: number, today:
       `open-mic:${openMic.id}`,
       identity,
     ]);
+  }
+
+  for (const { host, openMic } of yearHosts) {
+    addStage({
+      id: `open-mic-host:${host.id}`,
+      title: openMic.title,
+      date: openMic.date,
+      place: openMic.venue || openMic.location || '',
+      role: 'MC',
+      type: 'open_mic',
+    }, [`open-mic:${openMic.id}`, eventKey(openMic.date, openMic.title, openMic.location || openMic.venue)]);
   }
 
   for (const item of yearHistory) {
@@ -338,9 +418,16 @@ export function buildKomikaYearRecap(sources: RecapSources, year: number, today:
   const journeyExternal = externalExperienceByKey.size;
   const openMicInternal = internalOpenMicById.size;
   const openMicExternal = externalPerformanceKeys.size;
+  const mcOpenMicInternal = mcOpenMicKeys.size;
+  const mcEventInternal = mcInternalEventKeys.size;
+  const mcExternal = mcExternalKeys.size;
 
   return {
     year,
+    mcTotal: mcOpenMicInternal + mcEventInternal + mcExternal,
+    mcOpenMicInternal,
+    mcEventInternal,
+    mcExternal,
     openMicTotal: openMicInternal + openMicExternal,
     openMicInternal,
     openMicExternal,
@@ -363,6 +450,10 @@ function leaderboardActivitySources(sources: RecapSources): RecapSources {
 
 function activityFromYearRecap(recap: KomikaYearRecap): KomikaLifetimeActivity {
   return {
+    mcTotal: recap.mcTotal,
+    mcOpenMicInternal: recap.mcOpenMicInternal,
+    mcEventInternal: recap.mcEventInternal,
+    mcExternal: recap.mcExternal,
     openMicTotal: recap.openMicTotal,
     openMicInternal: recap.openMicInternal,
     openMicExternal: recap.openMicExternal,
@@ -384,6 +475,10 @@ export function buildKomikaLifetimeActivity(sources: RecapSources, today: string
   return years.reduce<KomikaLifetimeActivity>((total, year) => {
     const recap = activityFromYearRecap(buildKomikaYearRecap(activitySources, year, today));
     return {
+      mcTotal: total.mcTotal + recap.mcTotal,
+      mcOpenMicInternal: total.mcOpenMicInternal + recap.mcOpenMicInternal,
+      mcEventInternal: total.mcEventInternal + recap.mcEventInternal,
+      mcExternal: total.mcExternal + recap.mcExternal,
       openMicTotal: total.openMicTotal + recap.openMicTotal,
       openMicInternal: total.openMicInternal + recap.openMicInternal,
       openMicExternal: total.openMicExternal + recap.openMicExternal,
@@ -393,6 +488,10 @@ export function buildKomikaLifetimeActivity(sources: RecapSources, today: string
       totalUniqueActivities: total.totalUniqueActivities + recap.totalUniqueActivities,
     };
   }, {
+    mcTotal: 0,
+    mcOpenMicInternal: 0,
+    mcEventInternal: 0,
+    mcExternal: 0,
     openMicTotal: 0,
     openMicInternal: 0,
     openMicExternal: 0,

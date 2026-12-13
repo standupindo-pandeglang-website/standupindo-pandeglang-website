@@ -24,6 +24,7 @@ export function MemberBottomNav({ router }: { router: Router }) {
     : ITEMS;
   const morePaths = ['/member/more', '/member/help', '/member/roles', '/member/settings'];
   const isActive = (to: string) => {
+    if (router.path === '/member/evaluations/history') return to === '/member/open-mic';
     if (to === '/member') return router.path === '/member' || router.path === '/member/komika-recap';
     if (to === '/member/open-mic') {
       return router.path === to

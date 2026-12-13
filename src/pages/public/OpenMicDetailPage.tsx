@@ -1,9 +1,9 @@
 import { formatDate, getOpenMicNumbers, getOpenMicStatus } from '@/lib/format';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, Check, CheckCircle2, ChevronDown, Clock, Info, Instagram, Mic, Search, Send, Ticket, ArrowRight, Drama } from 'lucide-react';
 import { scrollToInstantly, type Router } from '@/lib/router';
-import type { Komika, OpenMic, OpenMicRegistration } from '@/lib/types';
+import type { Komika, OpenMic, OpenMicHostAssignment, OpenMicRegistration } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { PageHeader } from '@/components/PageHeader';
 import { LoadingSkeleton } from '@/components/ui/LoadingSkeleton';
@@ -16,6 +16,7 @@ import { ShareButton } from '@/components/ui/ShareButton';
 import { Modal } from '@/components/ui/Modal';
 import { NoSmokeAreaNotice } from '@/components/ui/NoSmokeAreaNotice';
 import { ShareLineupModal } from '@/components/open-mic/ShareLineupModal';
+import { OpenMicPosterFallback } from '@/components/cards/OpenMicPosterFallback';
 import { useSiteSettings } from '@/lib/useSiteSettings';
 import { seoDescription, setPageMetadata } from '@/lib/seo';
 import { useAuth } from '@/lib/auth-context';
@@ -31,6 +32,21 @@ type OpenMicLineupRegistration = OpenMicRegistration & {
   komika?: Pick<Komika, 'slug' | 'status' | 'published'> | Pick<Komika, 'slug' | 'status' | 'published'>[] | null;
 };
 
+type OpenMicLineupHost = OpenMicHostAssignment & {
+  komika?: Pick<Komika, 'stage_name' | 'slug' | 'status' | 'published' | 'instagram_url'> | Pick<Komika, 'stage_name' | 'slug' | 'status' | 'published' | 'instagram_url'>[] | null;
+};
+
+type OpenMicLineupRow = (OpenMicLineupRegistration & { lineupRole: 'performer' })
+  | {
+    id: string;
+    komika_id: string;
+    stage_name: string;
+    community: string;
+    instagram: string | null;
+    komika: Pick<Komika, 'stage_name' | 'slug' | 'status' | 'published' | 'instagram_url'> | null;
+    lineupRole: 'host';
+  };
+
 export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, isMemberArea = false }: Props) {
   const { settings } = useSiteSettings();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
@@ -39,6 +55,8 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
   const [targetRegistration, setTargetRegistration] = useState<{ id: string; registration_id: string; status: string } | null>(null);
   const [targetRegistrationUnavailable, setTargetRegistrationUnavailable] = useState(false);
   const [confirmed, setConfirmed] = useState<OpenMicLineupRegistration[]>([]);
+  const [hosts, setHosts] = useState<OpenMicLineupHost[]>([]);
+  const [hostLoadError, setHostLoadError] = useState('');
   const [numberedMics, setNumberedMics] = useState<OpenMic[]>([]);
   const [lightbox, setLightbox] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -49,6 +67,32 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
   const [stageInfoExpanded, setStageInfoExpanded] = useState(false);
   const [lineupSearch, setLineupSearch] = useState('');
   const notificationRegistrationId = router.query.get('notificationRegistrationId');
+  const hostRows = useMemo<OpenMicLineupRow[]>(() => hosts.map((host) => {
+    const member = Array.isArray(host.komika) ? host.komika[0] : host.komika;
+    return {
+      id: `host-${host.id}`,
+      komika_id: host.komika_id,
+      stage_name: member?.stage_name?.trim() || 'MC',
+      community: 'Standupindo Serang',
+      instagram: member?.instagram_url ?? null,
+      komika: member ?? null,
+      lineupRole: 'host',
+    };
+  }), [hosts]);
+  const lineupRows = useMemo<OpenMicLineupRow[]>(() => [
+    ...hostRows,
+    ...confirmed.map((registration) => ({ ...registration, lineupRole: 'performer' as const })),
+  ], [confirmed, hostRows]);
+  const sharePerformers = useMemo(() => [
+    ...hostRows.map((host) => ({
+      id: host.id,
+      komika_id: host.komika_id,
+      stage_name: host.stage_name,
+      instagram: host.instagram,
+      community: host.community,
+    })),
+    ...confirmed.map(({ id, komika_id, stage_name, instagram, community }) => ({ id, komika_id, stage_name, instagram, community })),
+  ], [confirmed, hostRows]);
 
   useEffect(() => {
     (async () => {
@@ -58,13 +102,25 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
 
       if (m) {
         const isArchive = getOpenMicStatus(m.status, m.date) === 'completed';
-        const [regRes, allMicsRes] = await Promise.all([
+        const [regRes, allMicsRes, hostRes] = await Promise.all([
           publicLineupQuery(m.id, isArchive),
           supabase.from('open_mics').select('*').eq('published', true),
+          supabase.from('open_mic_hosts')
+            .select('id, open_mic_id, komika_id, created_at, komika:komika_id(stage_name, slug, status, published, instagram_url)')
+            .eq('open_mic_id', m.id)
+            .order('created_at', { ascending: true }),
         ]);
 
         const regs = (regRes.data as OpenMicLineupRegistration[]) ?? [];
         setConfirmed(regs);
+        if (hostRes.error) {
+          console.error('Gagal memuat MC Open Mic untuk lineup publik.', hostRes.error);
+          setHosts([]);
+          setHostLoadError(`Data MC belum dapat dimuat: ${hostRes.error.message}`);
+        } else {
+          setHosts((hostRes.data as OpenMicLineupHost[]) ?? []);
+          setHostLoadError('');
+        }
 
         setNumberedMics((allMicsRes.data as OpenMic[]) ?? [m]);
         if (isMemberArea && notificationRegistrationId) {
@@ -151,6 +207,19 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
         const { data } = await publicLineupQuery(mic.id, getOpenMicStatus(mic.status, mic.date) === 'completed');
         setConfirmed((data as OpenMicLineupRegistration[]) ?? []);
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'open_mic_hosts', filter: `open_mic_id=eq.${mic.id}` }, async () => {
+        const { data, error } = await supabase.from('open_mic_hosts')
+          .select('id, open_mic_id, komika_id, created_at, komika:komika_id(stage_name, slug, status, published, instagram_url)')
+          .eq('open_mic_id', mic.id)
+          .order('created_at', { ascending: true });
+        if (error) {
+          console.error('Gagal memperbarui MC Open Mic untuk lineup publik.', error);
+          setHostLoadError(`Data MC belum dapat dimuat: ${error.message}`);
+        } else {
+          setHosts((data as OpenMicLineupHost[]) ?? []);
+          setHostLoadError('');
+        }
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [mic]);
@@ -232,20 +301,23 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
   const closed = mic.registration_status === 'closed' || currentStatus !== 'upcoming';
   const registrationStatus = currentStatus === 'upcoming' && mic.registration_status === 'open' ? 'open' : 'closed';
   const pageUrl = `${window.location.origin}/open-mic/${mic.slug}`;
-  const lineupText = confirmed.map((r) => {
+  const lineupText = [
+    ...hostRows.map((host) => `• ${host.stage_name}`),
+    ...confirmed.map((r) => {
     const community = r.community?.trim();
     return `• ${r.stage_name}${community ? ` (${community})` : ''}`;
-  }).join('\n');
+    }),
+  ].join('\n');
   const shareTitle = `${mic.title} — Standupindo Serang`;
   const openMicNumbers = getOpenMicNumbers(numberedMics.length > 0 ? numberedMics : [mic]);
   const normalizedLineupSearch = lineupSearch.trim().toLocaleLowerCase();
   const filteredLineup = normalizedLineupSearch
-    ? confirmed.filter((registration) => [
+    ? lineupRows.filter((registration) => [
       registration.stage_name,
       registration.instagram,
       registration.community,
     ].some((value) => value?.toLocaleLowerCase().includes(normalizedLineupSearch)))
-    : confirmed;
+    : lineupRows;
   const shareText = currentStatus === 'completed'
     ? [
       'Pecah banget! Terima kasih buat semua yang sudah hadir meramaikan dan para komika yang sudah sukses mengocok perut di acara kemarin! 🔥🎤',
@@ -335,7 +407,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
                     <img src={mic.poster} alt={`${mic.title} poster`} className={`block h-auto w-full ${currentStatus === 'completed' ? 'grayscale' : ''}`} />
                   </button>
                 ) : (
-                  <div className="aspect-[4/3] w-full" />
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl"><OpenMicPosterFallback /></div>
                 )}
               </div>
             </div>
@@ -450,7 +522,8 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
               {copied ? <Check className="h-5 w-5" /> : <Send className="h-5 w-5" />}
             </button>
           </div>
-          {confirmed.length === 0 ? (
+          {hostLoadError && <p role="alert" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">{hostLoadError}</p>}
+          {lineupRows.length === 0 ? (
             <EmptyState title={currentStatus === 'completed' ? 'Belum ada lineup yang ditandai tampil.' : 'Belum ada lineup yang terkonfirmasi.'} description={currentStatus === 'completed' ? 'Lineup arsip akan muncul setelah penampilan ditandai admin.' : 'Lineup akan muncul setelah pendaftar dikonfirmasi admin.'} />
           ) : (
             <>
@@ -507,9 +580,11 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
                             </a>}
                         </td>
                         <td className="px-3 py-3 text-center sm:px-4">
-                          <span className={`inline-flex ${currentStatus === 'completed' ? 'text-green-600' : 'text-blue-600'}`} title={currentStatus === 'completed' ? 'Tampil' : 'Terdaftar'} aria-label={currentStatus === 'completed' ? 'Tampil' : 'Terdaftar'}>
-                            {currentStatus === 'completed' ? <CheckCircle2 className="h-5 w-5" /> : <Ticket className="h-5 w-5" />}
-                          </span>
+                          {r.lineupRole === 'host'
+                            ? <span className="text-xs font-extrabold text-amber-800">MC</span>
+                            : <span className={`inline-flex ${currentStatus === 'completed' ? 'text-green-600' : 'text-blue-600'}`} title={currentStatus === 'completed' ? 'Tampil' : 'Terdaftar'} aria-label={currentStatus === 'completed' ? 'Tampil' : 'Terdaftar'}>
+                              {currentStatus === 'completed' ? <CheckCircle2 className="h-5 w-5" /> : <Ticket className="h-5 w-5" />}
+                            </span>}
                         </td>
                       </tr>
                     );
@@ -586,7 +661,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
         open={shareLineupOpen && currentStatus === 'completed'}
         onClose={() => setShareLineupOpen(false)}
         mic={mic}
-        performers={confirmed}
+        performers={sharePerformers}
         shareText={`${shareText}\n${pageUrl}`}
         siteLogo={settings.logo_url}
         affiliationLogo={settings.affiliation_logo_url}

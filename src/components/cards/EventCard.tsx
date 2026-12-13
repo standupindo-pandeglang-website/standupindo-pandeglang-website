@@ -8,6 +8,7 @@ import { LocationLink } from '@/components/ui/LocationLink';
 import { ImageLightbox } from '@/components/ui/ImageLightbox';
 import { NoSmokeAreaNotice } from '@/components/ui/NoSmokeAreaNotice';
 import { EventPosterFallback } from '@/components/cards/EventPosterFallback';
+import { MarqueeText } from '@/components/ui/MarqueeText';
 
 export function EventCard({ event, router, price }: { event: Pick<EventItem, 'id' | 'title' | 'slug' | 'poster' | 'date' | 'time' | 'venue' | 'location' | 'maps_url' | 'description' | 'status' | 'ticket_sales_mode'>; router: Router; price?: number | null }) {
   const [lightbox, setLightbox] = useState(false);
@@ -57,7 +58,9 @@ export function EventCard({ event, router, price }: { event: Pick<EventItem, 'id
           {!isCompleted && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent px-3 pb-3 pt-20 sm:px-4 sm:pb-4 sm:pt-24">
               <p className="mb-2 w-fit rounded-sm bg-blue-600 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white sm:text-xs">Event</p>
-              <h3 className="mb-2 line-clamp-2 break-words text-left text-base font-extrabold leading-5 text-white sm:text-lg sm:leading-6">{event.title}</h3>
+              <h3 className="mb-2 min-h-10 text-left text-base font-extrabold leading-5 text-white sm:min-h-12 sm:text-lg sm:leading-6">
+                <MarqueeText text={event.title} />
+              </h3>
               <div className="space-y-1.5 text-left text-xs font-semibold leading-4 text-white sm:text-sm">
                 <div className="flex w-fit max-w-full min-w-0 items-center gap-2 rounded-md border border-white/20 bg-slate-950/55 px-2 py-1 backdrop-blur-sm">
                   <Calendar className="h-4 w-4 shrink-0 text-sky-200" />
@@ -78,7 +81,9 @@ export function EventCard({ event, router, price }: { event: Pick<EventItem, 'id
               <p className="w-fit rounded-sm bg-blue-600 px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white sm:text-xs">Event</p>
               <StatusBadge status={currentStatus} label="Event Selesai" />
             </div>
-            <h3 className="line-clamp-2 break-words text-base font-extrabold tracking-[-0.02em] text-slate-900 sm:text-lg">{event.title}</h3>
+            <h3 className="min-h-10 text-base font-extrabold leading-5 tracking-[-0.02em] text-slate-900 sm:min-h-12 sm:text-lg sm:leading-6">
+              <MarqueeText text={event.title} />
+            </h3>
           </>}
 
           {isCompleted && <div className="mt-2 space-y-1.5 text-sm text-slate-600">
