@@ -1,5 +1,4 @@
-const DEFAULT_IMAGE = '/assets/images/og-standupindo-serang.png?v=1';
-let siteLogo = DEFAULT_IMAGE;
+const DEFAULT_SHARE_IMAGE = '/assets/images/favicon.png?v=6';
 
 type PageMetadata = {
   path: string;
@@ -33,31 +32,10 @@ export function seoDescription(value: string | null | undefined, fallback: strin
   return `${shortened.slice(0, lastSpace > 100 ? lastSpace : 157).trimEnd()}...`;
 }
 
-export function setSiteLogo(image: string | null | undefined) {
-  const previousLogo = siteLogo;
-  siteLogo = image || DEFAULT_IMAGE;
-  const imageUrl = new URL(siteLogo, window.location.origin).toString();
-  const previousImageUrl = new URL(previousLogo, window.location.origin).toString();
-
-  for (const id of ['app-icon', 'app-touch-icon']) {
-    const icon = document.getElementById(id) as HTMLLinkElement | null;
-    if (icon) icon.href = imageUrl;
-  }
-
-  for (const selector of ['meta[property="og:image"]', 'meta[property="og:image:secure_url"]', 'meta[name="twitter:image"]']) {
-    const meta = document.querySelector(selector) as HTMLMetaElement | null;
-    if (!meta) continue;
-    const currentImage = new URL(meta.content, window.location.origin).toString();
-    if (currentImage === previousImageUrl || currentImage.includes('/assets/images/og-standupindo-serang.png')) {
-      meta.content = imageUrl;
-    }
-  }
-}
-
 export function setPageMetadata({ path, title, description, image, siteName = 'Standupindo Serang' }: PageMetadata) {
   const canonicalPath = path.startsWith('/') ? path : '/';
   const canonicalUrl = new URL(canonicalPath, window.location.origin).toString();
-  const imageUrl = new URL(image || siteLogo, window.location.origin).toString();
+  const imageUrl = new URL(image || DEFAULT_SHARE_IMAGE, window.location.origin).toString();
   document.title = title;
 
   setMeta('name', 'description', description);

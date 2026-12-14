@@ -1191,7 +1191,9 @@
     scrollbar-width: none;
     scroll-behavior: auto;
     cursor: grab;
-    touch-action: pan-y;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .home-komika-carousel::-webkit-scrollbar {
@@ -2737,32 +2739,19 @@
 .home-komika-carousel > [data-carousel-highlight] > article {
   outline: none;
   outline-offset: 0;
-  filter: brightness(1.035) drop-shadow(0 0 7px rgba(246,59,78,0.24));
-  transition: filter 550ms ease;
-}
-
-.home-komika-carousel .komika-card-light-leak:hover::after,
-.home-komika-carousel .komika-card-light-leak:focus-visible::after,
-.home-komika-carousel .komika-card-light-leak:active::after {
-  animation: none;
+  filter: none;
 }
 
 .home-komika-carousel > [data-carousel-highlight] > article::after {
   position: absolute;
   z-index: 5;
-  inset: 0;
+  inset: -35% auto -35% -45%;
+  width: 28%;
   content: '';
-  transform: translateX(-130%) skewX(-18deg);
-  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.015) 46%, rgba(255,255,255,0.19) 51%, rgba(254,191,197,0.05) 57%, transparent 64%);
+  transform: skewX(-20deg);
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,0.04) 20%, rgba(255,255,255,0.34) 50%, rgba(255,199,44,0.14) 68%, transparent);
   pointer-events: none;
-  animation: homeKomikaCardLightLeak 1.65s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
-}
-
-@keyframes homeKomikaCardLightLeak {
-  0% { transform: translateX(-130%) skewX(-18deg); opacity: 0; }
-  18% { opacity: 0.22; }
-  78% { transform: translateX(130%) skewX(-18deg); opacity: 0.18; }
-  100% { transform: translateX(180%) skewX(-18deg); opacity: 0; }
+  animation: homeEventCtaLightLeak 0.55s ease-in-out 1 both;
 }
 
 .home-stagger[data-light-leak-active="true"] > [data-carousel-highlight] > article::after {
@@ -2959,6 +2948,34 @@
   display: block;
   min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
+}
+
+.marquee-text[data-wrap-lines] {
+  position: relative;
+  white-space: normal;
+}
+
+.marquee-text__wrapped {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.marquee-text__measure {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.marquee-text__measure--single-line {
   white-space: nowrap;
 }
 

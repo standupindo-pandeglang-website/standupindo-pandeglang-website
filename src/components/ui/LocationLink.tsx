@@ -1,18 +1,24 @@
 import { ExternalLink, MapPin } from 'lucide-react';
+import { MarqueeText } from '@/components/ui/MarqueeText';
 
 interface LocationLinkProps {
   venue: string;
   location: string;
   mapsUrl?: string | null;
   className?: string;
+  venueWrapLines?: number;
 }
 
-export function LocationLink({ venue, location, mapsUrl, className = '' }: LocationLinkProps) {
+export function LocationLink({ venue, location, mapsUrl, className = '', venueWrapLines }: LocationLinkProps) {
   const content = (
     <>
       <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
-      <span className="min-w-0">
-        <span className="block truncate font-extrabold leading-5 text-slate-950 transition-colors group-hover:text-blue-800">{venue}</span>
+      <span className={`min-w-0 ${venueWrapLines ? 'flex-1' : ''}`}>
+        {venueWrapLines ? (
+          <MarqueeText text={venue} wrapLines={venueWrapLines} className="font-extrabold leading-5 text-slate-950 transition-colors group-hover:text-blue-800" />
+        ) : (
+          <span className="block truncate font-extrabold leading-5 text-slate-950 transition-colors group-hover:text-blue-800">{venue}</span>
+        )}
         <span className="block truncate font-semibold leading-5 text-slate-800">{location}</span>
       </span>
     </>

@@ -2,6 +2,11 @@ import type { jsPDF as JsPdfDocument } from 'jspdf';
 import { formatDate, formatPrice } from '@/lib/format';
 import { LOGO_URL } from '@/lib/types';
 
+const BRAND_RED = [214, 40, 40] as const;
+const BRAND_RED_DARK = [185, 28, 43] as const;
+const BRAND_YELLOW = [255, 199, 44] as const;
+const BRAND_RED_TINT = [254, 242, 242] as const;
+
 export interface ETicketEvent {
   title: string;
   date: string;
@@ -138,20 +143,20 @@ export async function createETicketPdfDocument({
 
   tickets.forEach((ticket, index) => {
     if (index > 0) doc.addPage([148, 225], 'portrait');
-    doc.setFillColor(29, 78, 216);
-    doc.rect(0, 0, pageWidth, 2, 'F');
+    doc.setFillColor(...BRAND_RED);
+    doc.rect(0, 0, pageWidth, 14, 'F');
     const logoSize = fitWithin(logo.width, logo.height, 7, 7);
     doc.addImage(logo.data, 'JPEG', margin + (7 - logoSize.width) / 2, 4 + (7 - logoSize.height) / 2, logoSize.width, logoSize.height, undefined, 'FAST');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     const brandTextX = margin + 9;
-    doc.setTextColor(15, 23, 42);
+    doc.setTextColor(255, 255, 255);
     doc.text('STANDUPINDO', brandTextX, 10);
-    doc.setTextColor(29, 78, 216);
+    doc.setTextColor(...BRAND_YELLOW);
     doc.text('SERANG', brandTextX + doc.getTextWidth('STANDUPINDO '), 10);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(255, 235, 235);
     doc.text('E-TICKET RESMI', right, 10, { align: 'right' });
 
     if (poster) {
@@ -160,11 +165,11 @@ export async function createETicketPdfDocument({
       doc.roundedRect(margin, 16, 50, 62, 2, 2, 'F');
       doc.addImage(poster.data, 'JPEG', margin + (50 - size.width) / 2, 16 + (62 - size.height) / 2, size.width, size.height, undefined, 'FAST');
     } else {
-      doc.setFillColor(239, 246, 255);
+      doc.setFillColor(...BRAND_RED_TINT);
       doc.roundedRect(margin, 16, 50, 62, 2, 2, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
-      doc.setTextColor(29, 78, 216);
+      doc.setTextColor(...BRAND_RED);
       doc.text('POSTER EVENT', margin + 25, 48, { align: 'center' });
     }
 
@@ -172,7 +177,7 @@ export async function createETicketPdfDocument({
     const infoWidth = right - infoX;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    doc.setTextColor(29, 78, 216);
+    doc.setTextColor(...BRAND_RED);
     doc.text('EVENT', infoX, 20);
     doc.setFontSize(13);
     doc.setTextColor(15, 23, 42);
@@ -223,11 +228,11 @@ export async function createETicketPdfDocument({
     doc.setTextColor(100, 116, 139);
     doc.text('TUNJUKKAN QR SAAT CHECK-IN', qrX + qrSize / 2, qrY + qrSize + 5, { align: 'center' });
 
-    doc.setFillColor(239, 246, 255);
+    doc.setFillColor(...BRAND_RED_TINT);
     doc.roundedRect(margin, 168, right - margin, 11, 2, 2, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.setTextColor(29, 78, 216);
+    doc.setTextColor(...BRAND_RED_DARK);
     doc.text(`TIKET ${ticket.sequence_no}`, pageWidth / 2, 175.2, { align: 'center' });
 
     doc.setDrawColor(203, 213, 225);
@@ -260,7 +265,7 @@ export async function createETicketPdfDocument({
     doc.line(margin, 218, right, 218);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    doc.setTextColor(30, 41, 59);
+    doc.setTextColor(...BRAND_RED_DARK);
     doc.text((siteName || 'Standupindo Serang').toUpperCase(), pageWidth / 2, 222, { align: 'center' });
   });
 

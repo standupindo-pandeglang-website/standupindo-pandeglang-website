@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent as ReactFocusEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent, type ReactElement, type ReactNode } from 'react';
 import { Mic, CalendarDays, ArrowRight, Sparkles, Handshake, Drama } from 'lucide-react';
 import { useRestoreScrollPosition, type Router } from '@/lib/router';
 import type { OpenMic, EventItem, Komika, EventTicket, PublicPartnerLogo } from '@/lib/types';
@@ -120,13 +120,19 @@ function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive 
   const loopInitializedRef = useRef(false);
   const [repeatCount, setRepeatCount] = useState(3);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const hoveredRef = useRef(false);
   const draggingRef = useRef(false);
+  const touchInteractionRef = useRef(false);
+  const touchContactRef = useRef(false);
   const activePointerIdRef = useRef<number | null>(null);
+  const activePointerTypeRef = useRef<string | null>(null);
+  const touchStartRef = useRef({ x: 0, y: 0 });
+  const touchGestureDirectionRef = useRef<'horizontal' | 'vertical' | null>(null);
+  const touchPausedRef = useRef(false);
   const dragStartRef = useRef({ x: 0, y: 0, scrollLeft: 0 });
   const dragMovedRef = useRef(false);
   const suppressClickRef = useRef(false);
-  const resumeTimerRef = useRef<number | null>(null);
+  const touchIdleTimerRef = useRef<number | null>(null);
+  const touchHoldTimerRef = useRef<number | null>(null);
   const suppressClickTimerRef = useRef<number | null>(null);
   const isContinuous = loopForward && children.length > 1 && !reducedMotion;
   const updateLoopHighlight = useCallback(() => {
@@ -178,7 +184,7 @@ function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive 
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const updatePreference = () => {
       setReducedMotion(preference.matches);
-      if (!preference.matches && !hoveredRef.current && !draggingRef.current) pausedRef.current = false;
+      if (!preference.matches && activePointerIdRef.current === null && !draggingRef.current && !touchInteractionRef.current && !touchContactRef.current) pausedRef.current = false;
     };
     updatePreference();
     preference.addEventListener('change', updatePreference);
@@ -268,7 +274,9 @@ function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive 
     const row = rowRef.current;
     if (!row) return undefined;
     Array.from(row.children).slice(children.length).forEach((child) => {
-      (child as HTMLElement).inert = true;
+      (child as HTMLElement).querySelectorAll<HTMLElement>('a, button, input, select, textarea, [tabindex]').forEach((interactive) => {
+        interactive.tabIndex = -1;
+      });
     });
     return undefined;
   }, [children.length, isContinuous, repeatCount]);
@@ -297,49 +305,128 @@ function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive 
   }, [children.length, highlightActive, intervalMs, loopForward]);
 
   useEffect(() => () => {
-    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
+    if (touchIdleTimerRef.current !== null) window.clearTimeout(touchIdleTimerRef.current);
+    if (touchHoldTimerRef.current !== null) window.clearTimeout(touchHoldTimerRef.current);
     if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
   }, []);
 
   const pauseForInteraction = () => {
     pausedRef.current = true;
-    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
-    resumeTimerRef.current = null;
   };
 
   const scheduleResume = () => {
-    if (!loopForward) {
-      pausedRef.current = false;
-      return;
-    }
-    if (hoveredRef.current || draggingRef.current || reducedMotion) return;
-    if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
-    resumeTimerRef.current = window.setTimeout(() => {
-      if (!hoveredRef.current && !draggingRef.current && !reducedMotion) pausedRef.current = false;
-      resumeTimerRef.current = null;
-    }, 2500);
+    if (activePointerIdRef.current !== null || draggingRef.current || touchInteractionRef.current || touchContactRef.current || reducedMotion) return;
+    pausedRef.current = false;
   };
 
-  const handlePointerEnter = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'touch') return;
-    hoveredRef.current = true;
-    pauseForInteraction();
+  const scheduleTouchResume = () => {
+    if (touchIdleTimerRef.current !== null) window.clearTimeout(touchIdleTimerRef.current);
+    touchIdleTimerRef.current = window.setTimeout(() => {
+      if (touchContactRef.current) {
+        touchIdleTimerRef.current = null;
+        return;
+      }
+      touchInteractionRef.current = false;
+      touchPausedRef.current = false;
+      touchGestureDirectionRef.current = null;
+      touchIdleTimerRef.current = null;
+      scheduleResume();
+    }, 240);
+  };
+
+  const suppressNextClick = () => {
+    suppressClickRef.current = true;
+    if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
+    suppressClickTimerRef.current = window.setTimeout(() => {
+      suppressClickRef.current = false;
+      suppressClickTimerRef.current = null;
+    }, 350);
+  };
+
+  const handleCarouselScroll = () => {
+    const row = rowRef.current;
+    if (row && isContinuous) {
+      const loopWidth = loopWidthRef.current;
+      const relativePosition = row.scrollLeft - firstItemOffsetRef.current;
+      if (loopWidth > 0 && (relativePosition < loopWidth || relativePosition >= loopWidth * 2)) {
+        normalizeCarouselPosition(row, firstItemOffsetRef.current, loopWidth);
+      }
+    }
+    updateLoopHighlight();
+    if (touchInteractionRef.current && !touchContactRef.current) scheduleTouchResume();
+  };
+
+  const beginTouchInteraction = (clientX: number, clientY: number) => {
+    touchInteractionRef.current = true;
+    touchContactRef.current = true;
+    touchStartRef.current = { x: clientX, y: clientY };
+    touchGestureDirectionRef.current = null;
+    touchPausedRef.current = false;
+    if (touchIdleTimerRef.current !== null) window.clearTimeout(touchIdleTimerRef.current);
+    touchIdleTimerRef.current = null;
+    if (touchHoldTimerRef.current !== null) window.clearTimeout(touchHoldTimerRef.current);
+    touchHoldTimerRef.current = window.setTimeout(() => {
+      if (!touchContactRef.current || touchGestureDirectionRef.current === 'vertical') return;
+      touchPausedRef.current = true;
+      pauseForInteraction();
+    }, 180);
+  };
+
+  const handleTouchMove = (clientX: number, clientY: number) => {
+    if (!touchContactRef.current || touchGestureDirectionRef.current) return;
+    const deltaX = clientX - touchStartRef.current.x;
+    const deltaY = clientY - touchStartRef.current.y;
+    if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 6) return;
+    if (touchHoldTimerRef.current !== null) window.clearTimeout(touchHoldTimerRef.current);
+    touchHoldTimerRef.current = null;
+    touchGestureDirectionRef.current = Math.abs(deltaX) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
+    if (touchGestureDirectionRef.current === 'horizontal') {
+      touchPausedRef.current = true;
+      pauseForInteraction();
+    } else if (touchPausedRef.current) {
+      touchPausedRef.current = false;
+      pausedRef.current = false;
+    }
+  };
+
+  const handleTouchStart = (event: ReactTouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (touch) beginTouchInteraction(touch.clientX, touch.clientY);
+  };
+
+  const handleTouchMoveEvent = (event: ReactTouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (touch) handleTouchMove(touch.clientX, touch.clientY);
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchInteractionRef.current) return;
+    if (touchHoldTimerRef.current !== null) window.clearTimeout(touchHoldTimerRef.current);
+    touchHoldTimerRef.current = null;
+    if (touchGestureDirectionRef.current === 'horizontal') suppressNextClick();
+    touchContactRef.current = false;
+    scheduleTouchResume();
   };
 
   const handlePointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'touch') return;
-    hoveredRef.current = false;
     if (activePointerIdRef.current === event.pointerId && !event.currentTarget.hasPointerCapture(event.pointerId)) {
       activePointerIdRef.current = null;
+      activePointerTypeRef.current = null;
       draggingRef.current = false;
       dragMovedRef.current = false;
+      scheduleResume();
     }
-    scheduleResume();
   };
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!loopForward || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
     activePointerIdRef.current = event.pointerId;
+    activePointerTypeRef.current = event.pointerType;
+    if (event.pointerType === 'touch') {
+      beginTouchInteraction(event.clientX, event.clientY);
+      return;
+    }
     pauseForInteraction();
     if ((event.target as HTMLElement).closest('a,button')) return;
 
@@ -349,7 +436,12 @@ function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive 
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!loopForward || !draggingRef.current || activePointerIdRef.current !== event.pointerId) return;
+    if (!loopForward || activePointerIdRef.current !== event.pointerId) return;
+    if (activePointerTypeRef.current === 'touch') {
+      handleTouchMove(event.clientX, event.clientY);
+      return;
+    }
+    if (!draggingRef.current) return;
     const deltaX = event.clientX - dragStartRef.current.x;
     const deltaY = event.clientY - dragStartRef.current.y;
     if (!dragMovedRef.current && (Math.abs(deltaX) < 5 || Math.abs(deltaX) <= Math.abs(deltaY))) return;
@@ -363,19 +455,28 @@ function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive 
 
   const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!loopForward || activePointerIdRef.current !== event.pointerId) return;
+    const pointerType = activePointerTypeRef.current;
+    const pointerCancelled = event.type === 'pointercancel';
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     activePointerIdRef.current = null;
+    activePointerTypeRef.current = null;
     draggingRef.current = false;
+    if (pointerType === 'touch' && pointerCancelled) return;
     if (dragMovedRef.current) {
-      suppressClickRef.current = true;
-      if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
-      suppressClickTimerRef.current = window.setTimeout(() => {
-        suppressClickRef.current = false;
-        suppressClickTimerRef.current = null;
-      }, 350);
+      suppressNextClick();
+    }
+    if (pointerType === 'touch' && touchGestureDirectionRef.current === 'horizontal') {
+      suppressNextClick();
     }
     dragMovedRef.current = false;
-    scheduleResume();
+    if (pointerType === 'touch') {
+      if (touchHoldTimerRef.current !== null) window.clearTimeout(touchHoldTimerRef.current);
+      touchHoldTimerRef.current = null;
+      touchContactRef.current = false;
+      scheduleTouchResume();
+    } else {
+      scheduleResume();
+    }
   };
 
   const handleClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
@@ -385,20 +486,6 @@ function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive 
     suppressClickRef.current = false;
     if (suppressClickTimerRef.current !== null) window.clearTimeout(suppressClickTimerRef.current);
     suppressClickTimerRef.current = null;
-  };
-
-  const handleBlurCapture = (event: ReactFocusEvent<HTMLDivElement>) => {
-    const nextTarget = event.relatedTarget;
-    if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) scheduleResume();
-  };
-
-  const handleFocusCapture = () => {
-    if (loopForward) pauseForInteraction();
-  };
-
-  const handleWheel = () => {
-    pauseForInteraction();
-    scheduleResume();
   };
 
   const loopChildren = isContinuous
@@ -433,19 +520,17 @@ function AutoSlideRow({ children, className, intervalMs = 5000, highlightActive 
       aria-label={loopForward ? 'Carousel Komika' : undefined}
       onMouseEnter={loopForward ? undefined : () => { pausedRef.current = true; }}
       onMouseLeave={loopForward ? undefined : () => { pausedRef.current = false; }}
-      onTouchStart={loopForward ? undefined : () => { pausedRef.current = true; }}
-      onTouchEnd={loopForward ? undefined : () => { pausedRef.current = false; }}
-      onPointerEnter={loopForward ? handlePointerEnter : undefined}
+      onTouchStart={loopForward ? handleTouchStart : () => { pausedRef.current = true; }}
+      onTouchMove={loopForward ? handleTouchMoveEvent : undefined}
+      onTouchEnd={loopForward ? handleTouchEnd : () => { pausedRef.current = false; }}
+      onTouchCancel={loopForward ? handleTouchEnd : undefined}
       onPointerLeave={loopForward ? handlePointerLeave : undefined}
       onPointerDown={loopForward ? handlePointerDown : undefined}
       onPointerMove={loopForward ? handlePointerMove : undefined}
       onPointerUp={loopForward ? handlePointerUp : undefined}
       onPointerCancel={loopForward ? handlePointerUp : undefined}
       onClickCapture={loopForward ? handleClickCapture : undefined}
-      onScroll={loopForward ? updateLoopHighlight : undefined}
-      onWheel={loopForward ? handleWheel : undefined}
-      onFocusCapture={loopForward ? handleFocusCapture : undefined}
-      onBlurCapture={loopForward ? handleBlurCapture : undefined}
+      onScroll={loopForward ? handleCarouselScroll : undefined}
       onDragStart={loopForward ? (event) => event.preventDefault() : undefined}
       className={className}
     >
