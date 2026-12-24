@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { LOGO_URL } from '@/lib/types';
 import { Modal } from '@/components/ui/Modal';
 import { claimPublicPromoPopup, hasPublicPromoPopupShown } from '@/lib/public-promo-popup';
+import { getInstagramProfile } from '@/lib/instagram-profile';
 
 const STORAGE_KEY = 'standupindo_follow_instagram_popup_v1';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -56,16 +57,6 @@ function writeRecord(record: FollowPopupRecord): boolean {
   }
 }
 
-function getInstagramUrl(value: string): string | null {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== 'https:' || !['instagram.com', 'www.instagram.com'].includes(url.hostname.toLowerCase())) return null;
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
-
 function isTicketOrRegistrationRoute(path: string) {
   return path === '/tiket'
     || /^\/event\/[^/]+\/tiket(?:\/[^/]+)?$/.test(path)
@@ -79,7 +70,7 @@ export function FollowInstagramPopup({ router, settings }: { router: Router; set
   const [open, setOpen] = useState(false);
   const initialPath = useRef(router.path);
   const attempted = useRef(false);
-  const instagramUrl = getInstagramUrl(settings.instagram_url);
+  const instagramUrl = getInstagramProfile(settings.instagram_url)?.href ?? null;
   const canShowOnRoute = !isTicketOrRegistrationRoute(router.path);
 
   useEffect(() => {
@@ -166,9 +157,9 @@ export function FollowInstagramPopup({ router, settings }: { router: Router; set
   if (!instagramUrl) return null;
 
   return (
-    <Modal open={open} onClose={() => closeWithCooldown('dismissed')} ariaLabel={`Follow ${settings.site_name}`} panelClassName="!border-white/60 !bg-sky-50/70 !shadow-[0_26px_80px_rgba(68,11,17,0.38)] !backdrop-blur-2xl [&>div:first-child]:!bg-transparent [&>div:first-child>button]:!bg-white/70 [&>div:first-child>button]:!backdrop-blur-md" size="sm">
+    <Modal open={open} onClose={() => closeWithCooldown('dismissed')} ariaLabel={`Follow ${settings.site_name}`} panelClassName="!border-white/60 !bg-sky-50/70 !shadow-[0_26px_80px_rgba(0,0,0,0.38)] !backdrop-blur-2xl [&>div:first-child]:!bg-transparent [&>div:first-child>button]:!bg-white/70 [&>div:first-child>button]:!backdrop-blur-md" size="sm">
       <div className="flex flex-col items-center px-2 pb-1 pt-1 text-center sm:px-3">
-        <div className="mb-3 flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border border-white/70 bg-white/65 p-2 shadow-[0_8px_20px_rgba(235,37,57,0.12)] backdrop-blur-md">
+        <div className="mb-3 flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border border-white/70 bg-white/65 p-2 shadow-[0_8px_20px_rgba(24,24,27,0.12)] backdrop-blur-md">
           <img src={settings.logo_url ?? LOGO_URL} alt={`Logo ${settings.site_name}`} className="h-full w-full object-contain" />
         </div>
         <h2 className="flex flex-col items-center text-base font-black leading-tight tracking-tight text-slate-900 sm:text-lg">
@@ -182,7 +173,7 @@ export function FollowInstagramPopup({ router, settings }: { router: Router; set
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => closeWithCooldown('followed')}
-          className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-300 to-amber-400 px-5 py-2 text-xs font-extrabold text-[#3D161C] shadow-[0_6px_14px_rgba(235,37,57,0.22)] transition hover:-translate-y-0.5 hover:from-yellow-400 hover:to-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-300 to-amber-400 px-5 py-2 text-xs font-extrabold text-[#111111] shadow-[0_6px_14px_rgba(24,24,27,0.22)] transition hover:-translate-y-0.5 hover:from-yellow-400 hover:to-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
         >
           <Instagram className="h-4 w-4" /> Follow <ArrowUpRight className="h-3.5 w-3.5" />
         </a>

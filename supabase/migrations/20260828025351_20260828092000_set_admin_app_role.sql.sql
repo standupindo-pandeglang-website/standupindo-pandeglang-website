@@ -24,11 +24,6 @@ Marks the existing Supabase Auth account for
 3. The frontend still uses only the public anon key; no service credential is
    exposed to the browser.
 */
-UPDATE auth.users
-SET raw_app_meta_data = jsonb_set(
-  COALESCE(raw_app_meta_data, '{}'::jsonb),
-  '{role}',
-  '"admin"'::jsonb,
-  true
-)
-WHERE email = 'admin@standupindocilegon.id';
+-- The original role update targeted a Cilegon demo administrator.
+-- Assign Pandeglang roles only through the supported server-side Auth flow.
+SELECT 1;

@@ -44,13 +44,6 @@ string is the correct "no active token" state.
    https://supabase.com/docs/guides/troubleshooting/auth-error-500-database-error-querying-schema-eb6b44
 */
 
-UPDATE auth.users
-SET
-  confirmation_token = COALESCE(confirmation_token, ''),
-  email_change = COALESCE(email_change, ''),
-  email_change_token_new = COALESCE(email_change_token_new, ''),
-  recovery_token = COALESCE(recovery_token, '')
-WHERE confirmation_token IS NULL
-   OR email_change IS NULL
-   OR email_change_token_new IS NULL
-   OR recovery_token IS NULL;
+-- The original fix targeted a manually seeded Cilegon administrator account.
+-- Pandeglang users are created through Supabase Auth and need no row patch.
+SELECT 1;

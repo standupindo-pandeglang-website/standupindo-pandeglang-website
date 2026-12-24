@@ -65,10 +65,8 @@ export function MemberLoginPage({ router }: { router: Router }) {
     <div className="member-login-page flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md animate-scale-in">
         <div className="mb-6 text-center">
-          <span className="relative mx-auto flex w-fit shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-0.5 shadow-[0_5px_14px_rgba(219,29,48,0.1)]">
-            <span className="site-brand-logo-light-leak relative isolate block h-12 w-auto overflow-hidden rounded-md sm:h-14">
-              <img src={settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png'} alt="Logo Standupindo Serang" className="block h-full w-auto rounded-md object-contain" />
-            </span>
+          <span className="site-brand-logo-light-leak relative isolate mx-auto block h-16 w-fit shrink-0 overflow-hidden rounded-md sm:h-[4.5rem]">
+            <img src={settings.logo_url ?? '/assets/images/Standupindo%20Pandeglang%20Logo.png'} alt="Logo Standupindo Pandeglang" className="block h-full w-auto rounded-md object-contain" />
           </span>
           <h1 className="mt-4 text-xl font-extrabold text-white">Member Area</h1>
           <p className="mt-1 text-sm text-blue-100">Masuk untuk melihat profil dan performa kamu di {settings.site_name}.</p>
@@ -89,7 +87,7 @@ export function MemberLoginPage({ router }: { router: Router }) {
           <div>
             <label className="label-field" htmlFor="member-email">Email</label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input id="member-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="input-field !pl-10" placeholder="member@email.com" autoComplete="email" />
             </div>
           </div>
@@ -97,9 +95,9 @@ export function MemberLoginPage({ router }: { router: Router }) {
           <div>
             <label className="label-field" htmlFor="member-password">Password</label>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input id="member-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} className="input-field !pl-10 !pr-11" placeholder="••••••••" autoComplete="current-password" />
-              <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}>
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1" aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}>
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
@@ -108,7 +106,7 @@ export function MemberLoginPage({ router }: { router: Router }) {
           {error && <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{error}</div>}
 
           {!deviceSwitchPending && <button type="submit" disabled={loading} className="btn-primary w-full !py-3.5">
-            {loading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-[#3D161C]/30 border-t-[#3D161C]" /> Memproses...</> : 'Masuk ke Member'}
+            {loading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-[#111111]/30 border-t-[#111111]" /> Memproses...</> : 'Masuk ke Member'}
           </button>}
 
           <button type="button" onClick={() => router.navigate('/')} className="flex w-full items-center justify-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-blue-700">

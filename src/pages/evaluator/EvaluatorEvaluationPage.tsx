@@ -275,7 +275,7 @@ export function EvaluatorEvaluationPage({ router, openMicId }: { router: Router;
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_10px_28px_rgba(42,15,18,0.04)] sm:p-5">
+          <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_10px_28px_rgba(0,0,0,0.04)] sm:p-5">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-600"><UserRound className="h-5 w-5" /></div>
               <div className="min-w-0">
@@ -287,13 +287,13 @@ export function EvaluatorEvaluationPage({ router, openMicId }: { router: Router;
 
             <div className="relative mt-4">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
                 <input value={selectedPerformerId ? selectedPerformer?.stage_name ?? '' : performerSearch} onChange={(event) => { setSelectedPerformerId(null); setPerformerSearch(event.target.value); setPerformerPickerOpen(true); }} onFocus={() => setPerformerPickerOpen(true)} className="input-field !pr-10 !pl-10" placeholder="Cari performer atau komunitas..." autoComplete="off" aria-label="Cari performer" />
-                <button type="button" onClick={() => setPerformerPickerOpen((value) => !value)} className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100" aria-label="Buka daftar performer"><ChevronRight className={`h-4 w-4 transition-transform ${performerPickerOpen ? 'rotate-90 text-blue-600' : ''}`} /></button>
+                <button type="button" onClick={() => setPerformerPickerOpen((value) => !value)} className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1" aria-label="Buka daftar performer"><ChevronRight className={`h-4 w-4 transition-transform ${performerPickerOpen ? 'rotate-90 text-blue-600' : ''}`} /></button>
               </div>
               {performerPickerOpen && <>
                 <button type="button" className="fixed inset-0 z-20 cursor-default" onClick={() => setPerformerPickerOpen(false)} aria-label="Tutup daftar performer" />
-                <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_18px_40px_rgba(42,15,18,0.14)]">
+                <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.14)]">
                   {folderPerformers.length > 0 && <PerformerOptions title={performerFolder === 'completed' ? 'Sudah dievaluasi · Preview' : 'Belum dievaluasi'} performers={folderPerformers} selectedId={selectedPerformer?.id ?? null} evaluationStatuses={evaluationStatuses} onSelect={(id) => { setSelectedPerformerId(id); setPerformerSearch(''); setPerformerPickerOpen(false); }} />}
                   {folderPerformers.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">{performerFolder === 'completed' ? 'Belum ada evaluasi terkirim.' : 'Semua performer sudah dievaluasi.'}</p>}
                 </div>
@@ -306,7 +306,7 @@ export function EvaluatorEvaluationPage({ router, openMicId }: { router: Router;
           </div>
 
           {selectedPerformer ? (
-            <div className="rounded-[28px] border border-blue-100 bg-white p-4 shadow-[0_10px_28px_rgba(42,15,18,0.05)] sm:p-5">
+            <div className="rounded-[28px] border border-blue-100 bg-white p-4 shadow-[0_10px_28px_rgba(0,0,0,0.05)] sm:p-5">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">{evaluationStatuses[selectedPerformer.id] === 'submitted' ? 'Preview Evaluasi' : 'Evaluasi'}</p>
@@ -368,7 +368,7 @@ export function EvaluatorEvaluationPage({ router, openMicId }: { router: Router;
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center shadow-sm sm:rounded-[28px] sm:p-8">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"><UserRound className="h-6 w-6" /></div>
               <p className="mt-3 text-sm font-bold text-slate-700">Belum ada performer yang bisa dievaluasi</p>
-              <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">Hanya anggota Standupindo Serang yang sudah ditandai tampil yang dapat dievaluasi.</p>
+              <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">Hanya anggota Standupindo Pandeglang yang sudah ditandai tampil yang dapat dievaluasi.</p>
             </div>
           )}
         </div>

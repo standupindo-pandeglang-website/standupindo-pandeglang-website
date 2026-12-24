@@ -258,13 +258,13 @@ export function HomeOpenMicRanking({ adminPublished, publishing = false, onPubli
   return (
     <section data-home-reveal={adminPublished === undefined ? true : undefined} className={`home-reveal ${adminPublished === undefined ? '' : 'is-visible'}`}>
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="relative flex items-center gap-2 border-b border-white/20 bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 px-3 py-2.5 text-white sm:gap-3 sm:px-5 sm:py-4 lg:justify-center lg:px-10 lg:py-5">
+        <div className="relative flex items-center gap-2 border-b border-white/15 bg-gradient-to-br from-[#000000] via-[#09090B] to-[#18181B] px-3 py-2.5 text-white sm:gap-3 sm:px-5 sm:py-4 lg:justify-center lg:px-10 lg:py-5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/15 text-white sm:h-10 sm:w-10 lg:absolute lg:left-5">
             <Trophy aria-hidden="true" className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
           </span>
           <div className="min-w-0 flex-1 lg:flex-none lg:text-center">
             <h2 className="truncate whitespace-nowrap text-[13px] font-extrabold leading-tight text-white sm:text-lg">Komika Terajin Open Mic</h2>
-            <p className="mt-0.5 text-[10px] font-semibold leading-tight text-blue-200 sm:text-xs">Tahun {year}</p>
+            <p className="mt-0.5 text-[10px] font-semibold leading-tight text-white/70 sm:text-xs">Tahun {year}</p>
           </div>
           {adminPublished === undefined && (
             <div className="ml-auto flex shrink-0 items-center gap-0 sm:gap-1 lg:absolute lg:right-5 lg:ml-0">
@@ -283,7 +283,7 @@ export function HomeOpenMicRanking({ adminPublished, publishing = false, onPubli
                 disabled={loading || Boolean(error) || (rankings.member.length === 0 && rankings['non-member'].length === 0)}
                 aria-label="Bagikan ringkasan ranking Komika Terajin Open Mic"
                 title="Bagikan ringkasan ranking"
-                className="inline-flex h-9 w-9 items-center justify-center text-white transition hover:text-blue-100 focus-visible:rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10"
+                className="inline-flex h-9 w-9 items-center justify-center text-white transition hover:text-amber-200 focus-visible:rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10"
               >
                 <Send aria-hidden="true" className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
@@ -291,8 +291,8 @@ export function HomeOpenMicRanking({ adminPublished, publishing = false, onPubli
           )}
         </div>
         <div className="p-3.5 sm:p-5">
-          <div ref={categoryTabsRef} data-sliding-indicator-theme="blue-700" className="relative isolate grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Kategori ranking komika">
-            <SlidingTabIndicator trackRef={categoryTabsRef} activeId={category} className="rounded-lg bg-blue-700 shadow-md shadow-blue-900/20" />
+          <div ref={categoryTabsRef} data-sliding-indicator-theme="black-gold" className="relative isolate grid grid-cols-2 gap-1 rounded-xl border border-zinc-800 bg-[#000000] p-1" role="tablist" aria-label="Kategori ranking komika">
+            <SlidingTabIndicator trackRef={categoryTabsRef} activeId={category} className="rounded-lg bg-[#D4A72C] shadow-md shadow-black/30" />
             {([
               ['member', 'Komika Member'],
               ['non-member', 'Komika Lainnya'],
@@ -304,7 +304,7 @@ export function HomeOpenMicRanking({ adminPublished, publishing = false, onPubli
                 aria-selected={category === value}
                 data-sliding-tab={value}
                 onClick={() => setCategory(value)}
-                className={`relative z-10 min-h-10 rounded-lg px-2 text-xs font-semibold transition-colors duration-200 sm:px-3 sm:text-sm ${category === value ? 'text-white' : 'text-slate-700 hover:text-slate-900'}`}
+                className={`relative z-10 min-h-10 rounded-lg px-2 text-xs font-semibold transition-colors duration-200 sm:px-3 sm:text-sm ${category === value ? 'text-[#111111]' : 'text-white/75 hover:text-white'}`}
               >
                 {label}
               </button>

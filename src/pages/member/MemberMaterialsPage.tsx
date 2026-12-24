@@ -215,7 +215,7 @@ export function MemberMaterialsPage({ router }: { router: Router }) {
           <span className="flex min-w-0 items-center truncate">{ratingOptions && value !== 'all' && value !== 'unrated' ? <span className="mr-2 shrink-0 tracking-wide text-amber-400">{'★'.repeat(Number(value))}{'☆'.repeat(5 - Number(value))}</span> : null}<span className={`truncate ${kind === 'theme' ? 'uppercase' : ''}`}>{selectedLabel}</span></span>
           <span className={`ml-3 shrink-0 text-xs text-slate-500 transition-transform ${isOpen ? 'rotate-180 text-blue-700' : ''}`}>▼</span>
         </button>
-        {isOpen && <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_14px_30px_rgba(42,15,18,0.16)]">
+        {isOpen && <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.16)]">
           {kind === 'theme' && <div className="relative mb-1.5"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input autoFocus className="input-field h-10 pl-9 text-sm" placeholder="Cari tema..." value={themeFilterSearch} onChange={(event) => setThemeFilterSearch(event.target.value)} /></div>}
           {visibleOptions.map((option) => <button type="button" key={option.value} onClick={() => { onChange(option.value); setThemeFilterSearch(''); setFilterMenuOpen(null); }} className={`flex w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${value === option.value ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'}`}>{ratingOptions && option.value !== 'all' && option.value !== 'unrated' ? <span className="mr-2 tracking-wide text-amber-400">{'★'.repeat(Number(option.value))}{'☆'.repeat(5 - Number(option.value))}</span> : null}<span className={kind === 'theme' ? 'uppercase' : ''}>{option.label}</span></button>)}
           {!visibleOptions.length && <p className="px-3 py-2.5 text-sm text-slate-500">Tema tidak ditemukan.</p>}
@@ -344,7 +344,7 @@ export function MemberMaterialsPage({ router }: { router: Router }) {
           </div>
         </MemberModal>
 
-        {(showForm || isCreatePage) && <form onSubmit={saveMaterial} className="rounded-[26px] border border-blue-100 bg-blue-50/60 p-4 shadow-[0_10px_28px_rgba(235,37,57,0.08)] sm:p-5">
+        {(showForm || isCreatePage) && <form onSubmit={saveMaterial} className="rounded-[26px] border border-blue-100 bg-blue-50/60 p-4 shadow-[0_10px_28px_rgba(24,24,27,0.08)] sm:p-5">
           <div className="mb-4 flex items-center gap-2"><BookOpen className="h-5 w-5 text-blue-700" /><h2 className="text-lg font-extrabold text-slate-950">Tambah Materi</h2></div>
           <div className="space-y-4">
             <input className="input-field uppercase" placeholder="Judul materi" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value.toUpperCase() })} />
@@ -354,7 +354,7 @@ export function MemberMaterialsPage({ router }: { router: Router }) {
                 <input id="material-theme" className="input-field pr-10 uppercase" placeholder="Ketik atau pilih tema" value={form.theme} onFocus={() => setThemeMenuOpen(true)} onBlur={() => window.setTimeout(() => setThemeMenuOpen(false), 120)} onChange={(event) => { setForm({ ...form, theme: event.target.value }); setThemeMenuOpen(true); }} />
                 <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setThemeMenuOpen((value) => !value)} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-slate-500 hover:text-blue-700" aria-label="Buka pilihan tema"><span className={`text-xs transition-transform ${themeMenuOpen ? 'rotate-180' : ''}`}>▼</span></button>
               </div>
-              {themeMenuOpen && <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_14px_30px_rgba(42,15,18,0.16)]">
+              {themeMenuOpen && <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.16)]">
                 {matchingThemes.map((item) => <button type="button" key={themeKey(item)} onMouseDown={(event) => event.preventDefault()} onClick={() => { setForm({ ...form, theme: item.toUpperCase() }); setThemeMenuOpen(false); }} className="flex w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-semibold uppercase text-slate-700 transition hover:bg-blue-50 hover:text-blue-700">{item}</button>)}
                 {normalizeTheme(form.theme) && !availableThemes.some((item) => themeKey(item) === themeKey(form.theme)) && <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setThemeMenuOpen(false)} className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-slate-100 px-3 py-2.5 text-left text-sm font-bold uppercase text-blue-700"><Plus className="h-4 w-4" /> Gunakan “{normalizeTheme(form.theme)}”</button>}
                 {!matchingThemes.length && !normalizeTheme(form.theme) && <p className="px-3 py-2.5 text-sm text-slate-500">Belum ada tema tersimpan.</p>}
@@ -388,7 +388,7 @@ export function MemberMaterialsPage({ router }: { router: Router }) {
               type="button"
               key={material.id}
               onClick={() => router.navigate(`/member/materials/${material.id}`)}
-              className="block w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-[0_6px_16px_rgba(42,15,18,0.04)] transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:hover:-translate-y-0.5 sm:hover:border-blue-200 sm:hover:shadow-md"
+              className="block w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-[0_6px_16px_rgba(0,0,0,0.04)] transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:hover:-translate-y-0.5 sm:hover:border-blue-200 sm:hover:shadow-md"
             >
               <div className="min-w-0">
                 <p className="truncate text-[9px] font-extrabold uppercase tracking-[0.14em] text-blue-700">{material.theme}</p>

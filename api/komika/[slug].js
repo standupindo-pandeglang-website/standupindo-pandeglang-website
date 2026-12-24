@@ -1,5 +1,5 @@
-const SITE_NAME = 'Standupindo Serang';
-const DEFAULT_IMAGE = '/assets/images/Standupindo%20Serang%20Logo.png';
+const SITE_NAME = 'Standupindo Pandeglang';
+const DEFAULT_IMAGE = '/assets/images/Standupindo%20Pandeglang%20Logo.png';
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({

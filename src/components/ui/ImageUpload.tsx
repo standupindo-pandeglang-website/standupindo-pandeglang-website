@@ -182,8 +182,8 @@ export function ImageUpload({ label, folder, bucket = 'standupindo-media', value
                 <Upload className="h-6 w-6" />
               </div>
               <p className="text-sm font-semibold text-slate-700">Klik untuk memilih gambar</p>
-              <p className="text-xs text-slate-400">atau drag & drop ke sini</p>
-              <p className="mt-1 text-xs text-slate-400">JPG, PNG, WEBP · Maks. 5 MB</p>
+              <p className="text-xs text-slate-500">atau drag & drop ke sini</p>
+              <p className="mt-1 text-xs text-slate-500">JPG, PNG, WEBP · Maks. 5 MB</p>
               {adjustLogo && <p className="max-w-56 text-xs leading-relaxed text-blue-700">Setelah memilih gambar, atur ukuran dan posisinya di pratinjau.</p>}
             </div>
           )}

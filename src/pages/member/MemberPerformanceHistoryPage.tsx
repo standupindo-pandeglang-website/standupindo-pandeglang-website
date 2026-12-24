@@ -54,7 +54,7 @@ function getJakartaToday() {
 
 type ShareSummaryType = 'all' | 'total' | 'internal' | 'external' | 'mc' | 'mc-total' | 'mc-internal' | 'mc-external';
 type HistoryCategory = 'open-mic' | 'mc';
-const BRAND_LOGO_FALLBACK = '/assets/images/Standupindo%20Serang%20Logo.png';
+const BRAND_LOGO_FALLBACK = '/assets/images/Standupindo%20Pandeglang%20Logo.png';
 
 function roundedRect(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
   context.beginPath();
@@ -114,9 +114,7 @@ async function createSummaryImage(
   if (!context) throw new Error('Kartu ringkasan tidak dapat dibuat di perangkat ini.');
 
   const isMcSummary = type.startsWith('mc');
-  const theme = isMcSummary
-    ? { background: '#fff7f8', accent: '#fdb5bc', primary: '#951d29', secondary: '#ed3a4c', light: '#fee9eb' }
-    : { background: '#fffdf7', accent: '#fbe9ad', primary: '#56040c', secondary: '#a98a26', light: '#fedbdf' };
+  const theme = { background: '#FAFAFA', accent: '#D4A72C', primary: '#18181B', secondary: '#3F3F46', light: '#F4F4F5' };
   context.fillStyle = theme.background;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = theme.accent;
@@ -127,14 +125,14 @@ async function createSummaryImage(
   context.arc(canvas.width, canvas.height, 270, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = '#D62828';
+  context.fillStyle = '#18181B';
   roundedRect(context, 82, 60, 120, 120, 20);
   context.fill();
   if (communityLogo) drawContainedImage(context, communityLogo, 90, 68, 104, 104);
   context.fillStyle = theme.primary;
   context.font = '800 31px Arial, sans-serif';
   context.fillText('STANDUPINDO', 222, 105, 500);
-  context.fillText('SERANG', 222, 148, 500);
+  context.fillText('PANDEGLANG', 222, 148, 500);
   if (standupindoLogo) drawContainedImage(context, standupindoLogo, 790, 68, 210, 110);
   else {
     context.textAlign = 'right';
@@ -202,27 +200,27 @@ async function createSummaryImage(
 
   const metricData: Array<{ label: string; value: number; color: string; accent: string }> = type === 'mc'
     ? [
-        { label: 'TOTAL MC', value: summary.total, color: '#951d29', accent: '#fdb5bc' },
-        { label: 'INTERNAL', value: summary.internal, color: '#b62130', accent: '#fed6da' },
-        { label: 'EKSTERNAL', value: summary.external, color: '#ed3a4c', accent: '#fee9eb' },
+        { label: 'TOTAL MC', value: summary.total, color: '#18181B', accent: '#FDE68A' },
+        { label: 'INTERNAL', value: summary.internal, color: '#27272A', accent: '#FDE68A' },
+        { label: 'EKSTERNAL', value: summary.external, color: '#3F3F46', accent: '#FDE68A' },
       ]
     : type === 'mc-internal'
-      ? [{ label: 'MC INTERNAL', value: summary.internal, color: '#b62130', accent: '#fed6da' }]
+      ? [{ label: 'MC INTERNAL', value: summary.internal, color: '#27272A', accent: '#FDE68A' }]
       : type === 'mc-external'
-        ? [{ label: 'MC EKSTERNAL', value: summary.external, color: '#ed3a4c', accent: '#fee9eb' }]
+        ? [{ label: 'MC EKSTERNAL', value: summary.external, color: '#3F3F46', accent: '#FDE68A' }]
         : type === 'mc-total'
-          ? [{ label: 'TOTAL MC', value: summary.total, color: '#951d29', accent: '#fdb5bc' }]
+          ? [{ label: 'TOTAL MC', value: summary.total, color: '#18181B', accent: '#FDE68A' }]
     : type === 'all'
     ? [
-        { label: 'TOTAL OPEN MIC', value: summary.total, color: '#56040c', accent: '#fbe9ad' },
-        { label: 'INTERNAL', value: summary.internal, color: '#730f19', accent: '#fbe9ad' },
-        { label: 'EKSTERNAL', value: summary.external, color: '#a98a26', accent: '#fbe9ad' },
+        { label: 'TOTAL OPEN MIC', value: summary.total, color: '#18181B', accent: '#FDE68A' },
+        { label: 'INTERNAL', value: summary.internal, color: '#27272A', accent: '#FDE68A' },
+        { label: 'EKSTERNAL', value: summary.external, color: '#3F3F46', accent: '#FDE68A' },
       ]
     : type === 'internal'
-      ? [{ label: 'OPEN MIC INTERNAL', value: summary.internal, color: '#730f19', accent: '#fbe9ad' }]
+      ? [{ label: 'OPEN MIC INTERNAL', value: summary.internal, color: '#27272A', accent: '#FDE68A' }]
       : type === 'external'
-        ? [{ label: 'OPEN MIC EKSTERNAL', value: summary.external, color: '#a98a26', accent: '#fbe9ad' }]
-        : [{ label: 'TOTAL OPEN MIC', value: summary.total, color: '#56040c', accent: '#fbe9ad' }];
+        ? [{ label: 'OPEN MIC EKSTERNAL', value: summary.external, color: '#3F3F46', accent: '#FDE68A' }]
+        : [{ label: 'TOTAL OPEN MIC', value: summary.total, color: '#18181B', accent: '#FDE68A' }];
 
   const cardTop = 650;
   const cardHeight = 270;
@@ -232,7 +230,7 @@ async function createSummaryImage(
     const x = metricData.length === 1 ? (canvas.width - cardWidth) / 2 : 56 + index * (cardWidth + gap);
     const cardGradient = context.createLinearGradient(x, cardTop, x + cardWidth, cardTop + cardHeight);
     cardGradient.addColorStop(0, metric.color);
-    cardGradient.addColorStop(1, isMcSummary ? '#ed3a4c' : metric.color === '#56040c' ? '#730f19' : metric.color === '#730f19' ? '#a98a26' : '#730f19');
+    cardGradient.addColorStop(1, '#18181B');
     context.fillStyle = cardGradient;
     roundedRect(context, x, cardTop, cardWidth, cardHeight, 36);
     context.fill();
@@ -768,7 +766,7 @@ export function MemberPerformanceHistoryPage({ router, embedded = false }: { rou
                   <div className="flex items-center gap-2"><span className={`flex h-7 w-7 items-center justify-center rounded-lg text-white ${source === 'internal' ? 'bg-blue-600' : 'bg-violet-600'}`}>{source === 'internal' ? <Building2 className="h-4 w-4" /> : <Globe2 className="h-4 w-4" />}</span><h2 className="text-sm font-extrabold text-violet-950">MC {source === 'internal' ? 'Internal' : 'Eksternal'}</h2></div>
                   <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-violet-800">{groupItems.length} acara</span>
                 </div>
-                {groupItems.map((item) => <article key={item.id} className="rounded-2xl border border-violet-200 border-l-4 border-l-violet-500 bg-white p-4 shadow-[0_4px_14px_rgba(149,29,41,0.08)] sm:p-5">
+                {groupItems.map((item) => <article key={item.id} className="rounded-2xl border border-violet-200 border-l-4 border-l-violet-500 bg-white p-4 shadow-[0_4px_14px_rgba(24,24,27,0.08)] sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="break-words text-base font-black leading-6 text-slate-950">{item.title}</h3>
@@ -830,7 +828,7 @@ export function MemberPerformanceHistoryPage({ router, embedded = false }: { rou
                   </div>
                   <span className={`rounded-full bg-white px-2.5 py-1 text-xs font-bold ${isInternal ? 'text-blue-800' : 'text-emerald-800'}`}>{groupItems.length} acara</span>
                 </div>
-                {groupItems.map((item) => <article key={item.id} className={`rounded-2xl border bg-white p-4 shadow-[0_4px_14px_rgba(42,15,18,0.07)] sm:p-5 ${isInternal ? 'border-blue-200 border-l-4 border-l-blue-500' : 'border-emerald-200 border-l-4 border-l-emerald-500'}`}>
+                {groupItems.map((item) => <article key={item.id} className={`rounded-2xl border bg-white p-4 shadow-[0_4px_14px_rgba(0,0,0,0.07)] sm:p-5 ${isInternal ? 'border-blue-200 border-l-4 border-l-blue-500' : 'border-emerald-200 border-l-4 border-l-emerald-500'}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="break-words text-base font-black leading-6 text-slate-950">{item.title}</h3>
@@ -841,7 +839,7 @@ export function MemberPerformanceHistoryPage({ router, embedded = false }: { rou
                   <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 text-sm font-medium text-slate-700">
                     <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-blue-600" />{formatDate(item.date)}</span>
                     <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0 text-blue-600" />{item.venue}{item.city ? `, ${item.city}` : ''}</span>
-                    {item.source === 'internal' && item.appearanceNumber && <span className="rounded-lg bg-blue-50 px-2.5 py-2 text-xs font-bold text-blue-800">Penampilan ke-{item.appearanceNumber} di Standupindo Serang</span>}
+                    {item.source === 'internal' && item.appearanceNumber && <span className="rounded-lg bg-blue-50 px-2.5 py-2 text-xs font-bold text-blue-800">Penampilan ke-{item.appearanceNumber} di Standupindo Pandeglang</span>}
                   </div>
                 </article>)}
               </section>;
@@ -870,47 +868,47 @@ export function MemberPerformanceHistoryPage({ router, embedded = false }: { rou
                   type="button"
                   onClick={() => { setShareType(value); setShareFeedback(''); }}
                   aria-pressed={shareType === value}
-                  className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${shareType === value ? isMcShare ? 'border-violet-600 bg-violet-50 text-violet-800 ring-1 ring-violet-200' : 'border-blue-600 bg-blue-50 text-blue-800 ring-1 ring-blue-200' : `border-slate-200 bg-white text-slate-600 ${isMcShare ? 'hover:border-violet-300' : 'hover:border-blue-300'}`}`}
+                  className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${shareType === value ? 'border-blue-600 bg-blue-50 text-blue-800 ring-1 ring-blue-200' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
           </div>
-          <div className={`overflow-hidden rounded-2xl border shadow-sm ${isMcShare ? 'border-violet-200 bg-[#fff7f8]' : 'border-blue-200 bg-[#fff8f9]'}`}>
-            <div className={`flex items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-4 ${isMcShare ? 'border-violet-200' : 'border-blue-200'}`}>
+          <div className="overflow-hidden rounded-2xl border border-blue-200 bg-[#FAFAFA] shadow-sm">
+            <div className="flex items-center justify-between gap-2 border-b border-blue-200 px-3 py-2.5 sm:px-4">
               <div className="flex min-w-0 items-center gap-2">
-                <img src={settings.logo_url ?? BRAND_LOGO_FALLBACK} alt="" className="h-8 w-8 shrink-0 rounded-lg bg-[#D62828] p-1 object-contain" />
-                  <p className="text-[10px] font-black leading-[1.15] tracking-[0.08em] text-[#6B1F2A] sm:text-xs">STANDUPINDO<br />SERANG</p>
+                <img src={settings.logo_url ?? BRAND_LOGO_FALLBACK} alt="" className="h-8 w-8 shrink-0 rounded-lg bg-[#18181B] p-1 object-contain" />
+                  <p className="text-[10px] font-black leading-[1.15] tracking-[0.08em] text-[#292929] sm:text-xs">STANDUPINDO<br />PANDEGLANG</p>
               </div>
               <img src={settings.affiliation_logo_url ?? '/assets/images/image.png'} alt={settings.affiliation_name ?? 'Standupindo'} className="h-8 w-16 shrink-0 object-contain sm:h-9 sm:w-20" />
             </div>
             <div className="flex items-center gap-3 px-3 py-4 sm:gap-4 sm:px-4">
               {memberIdentity.photo
                 ? <img src={memberIdentity.photo} alt={`Foto ${memberIdentity.stageName || 'Member'}`} className="h-24 w-24 shrink-0 rounded-xl bg-white object-contain p-1 shadow-md sm:h-28 sm:w-28" />
-                : <div className={`flex h-24 w-24 shrink-0 items-center justify-center rounded-xl text-3xl font-black shadow-md ring-4 sm:h-28 sm:w-28 ${isMcShare ? 'bg-gradient-to-br from-violet-200 to-violet-500 text-violet-950 ring-violet-200' : 'bg-gradient-to-br from-[#fbe9ad] to-[#a98a26] text-[#56040c] ring-[#fbe9ad]'}`}>{(memberIdentity.stageName || 'OM').slice(0, 1).toUpperCase()}</div>}
+                : <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#FEF3C7] to-[#D4A72C] text-3xl font-black text-[#18181B] shadow-md ring-4 ring-[#FEF3C7] sm:h-28 sm:w-28">{(memberIdentity.stageName || 'OM').slice(0, 1).toUpperCase()}</div>}
               <div className="min-w-0">
-                <p className={`inline-block max-w-full truncate rounded-full px-2.5 py-1 text-[9px] font-extrabold tracking-wide sm:text-[10px] ${isMcShare ? 'bg-violet-100 text-violet-900' : 'bg-[#fbe9ad]/60 text-[#730f19]'}`}>{isMcShare ? 'RIWAYAT MC' : shareType === 'all' ? 'PERJALANAN PANGGUNG OPEN MIC' : 'RIWAYAT OPEN MIC'}</p>
-                <h3 className={`mt-2 truncate text-xl font-black leading-tight sm:text-2xl ${isMcShare ? 'text-violet-950' : 'text-[#56040c]'}`}>{memberIdentity.stageName || 'Perjalanan Panggung'}</h3>
-                {memberIdentity.instagram && <p className={`mt-1 truncate text-xs font-semibold ${isMcShare ? 'text-violet-700' : 'text-[#a98a26]'}`}>@{instagramHandle(memberIdentity.instagram)}</p>}
+                <p className="inline-block max-w-full truncate rounded-full bg-[#FEF3C7] px-2.5 py-1 text-[9px] font-extrabold tracking-wide text-[#614405] sm:text-[10px]">{isMcShare ? 'RIWAYAT MC' : shareType === 'all' ? 'PERJALANAN PANGGUNG OPEN MIC' : 'RIWAYAT OPEN MIC'}</p>
+                <h3 className="mt-2 truncate text-xl font-black leading-tight text-[#18181B] sm:text-2xl">{memberIdentity.stageName || 'Perjalanan Panggung'}</h3>
+                {memberIdentity.instagram && <p className="mt-1 truncate text-xs font-semibold text-[#74520A]">@{instagramHandle(memberIdentity.instagram)}</p>}
                 {memberIdentity.community && <p className="mt-1 truncate text-[10px] text-slate-600">{memberIdentity.community}</p>}
               </div>
             </div>
-            <div className={`mx-3 grid gap-1.5 rounded-xl p-2 sm:mx-4 sm:gap-2 sm:p-3 ${isMcShare ? 'bg-violet-950' : 'bg-[#56040c]'} ${shareMetrics.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}>
-              {shareMetrics.map((metric) => <div key={metric.label} className={`min-w-0 border-r px-1 text-center last:border-r-0 ${isMcShare ? 'border-violet-700' : 'border-[#a98a26]'}`}>
+            <div className={`mx-3 grid gap-1.5 rounded-xl bg-[#18181B] p-2 sm:mx-4 sm:gap-2 sm:p-3 ${shareMetrics.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}>
+              {shareMetrics.map((metric) => <div key={metric.label} className="min-w-0 border-r border-[#D4A72C] px-1 text-center last:border-r-0">
                 <p className="text-xl font-black leading-none text-white sm:text-2xl">{metric.value}</p>
-                <p className={`mt-1 truncate text-[8px] font-extrabold leading-tight sm:text-[9px] ${isMcShare ? 'text-violet-200' : 'text-[#fbe9ad]'}`}>{metric.label}</p>
+                <p className="mt-1 truncate text-[8px] font-extrabold leading-tight text-[#FEF3C7] sm:text-[9px]">{metric.label}</p>
               </div>)}
             </div>
-            <div className={`mx-3 mb-3 mt-3 rounded-xl px-3 py-2.5 sm:mx-4 sm:mb-4 ${isMcShare ? 'bg-violet-950' : 'bg-[#56040c]'}`}>
+            <div className="mx-3 mb-3 mt-3 rounded-xl bg-[#18181B] px-3 py-2.5 sm:mx-4 sm:mb-4">
               <div className="flex items-start gap-2">
-                <span className={`text-xl font-black leading-none ${isMcShare ? 'text-violet-300' : 'text-[#fbe9ad]'}`}>“</span>
-                <p className={`border-t pt-1.5 text-left text-[10px] font-medium leading-4 text-white sm:text-[11px] ${isMcShare ? 'border-violet-700' : 'border-[#a98a26]'}`}>{isMcShare ? 'Memandu cerita, menjaga tawa, dan merangkai pengalaman di setiap panggung.' : 'Jejak langkah di atas panggung adalah bukti keberanian untuk berbagi tawa dan cerita.'}</p>
+                <span className="text-xl font-black leading-none text-[#FEF3C7]">“</span>
+                <p className="border-t border-[#D4A72C] pt-1.5 text-left text-[10px] font-medium leading-4 text-white sm:text-[11px]">{isMcShare ? 'Memandu cerita, menjaga tawa, dan merangkai pengalaman di setiap panggung.' : 'Jejak langkah di atas panggung adalah bukti keberanian untuk berbagi tawa dan cerita.'}</p>
               </div>
-              <p className={`mt-2 text-center text-[8px] font-extrabold tracking-[0.12em] ${isMcShare ? 'text-violet-300' : 'text-[#fbe9ad]'}`}>{getShareDomain()}</p>
+              <p className="mt-2 text-center text-[8px] font-extrabold tracking-[0.12em] text-[#FEF3C7]">{getShareDomain()}</p>
             </div>
           </div>
-          {shareFeedback && <p role="status" className={`rounded-xl p-3 text-xs font-semibold leading-5 ${isMcShare ? 'bg-violet-50 text-violet-800' : 'bg-blue-50 text-blue-800'}`}>{shareFeedback}</p>}
+          {shareFeedback && <p role="status" className="rounded-xl bg-blue-50 p-3 text-xs font-semibold leading-5 text-blue-800">{shareFeedback}</p>}
           <div className="flex gap-2">
             <button type="button" onClick={() => void handleDownloadSummary()} disabled={sharing} className="btn-secondary flex-1 !min-h-11 !px-3 !py-2.5 text-sm disabled:opacity-60">
               <Download className="h-4 w-4" /> Unduh Gambar

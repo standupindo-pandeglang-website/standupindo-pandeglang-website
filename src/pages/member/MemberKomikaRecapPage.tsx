@@ -161,7 +161,7 @@ export function MemberKomikaRecapPage({ router }: { router: Router }) {
   const { user } = useAuth();
   const { settings } = useSiteSettings();
   const receiptRef = useRef<HTMLElement | null>(null);
-  const [receiptLogo, setReceiptLogo] = useState(settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png');
+  const [receiptLogo, setReceiptLogo] = useState(settings.logo_url ?? '/assets/images/Standupindo%20Pandeglang%20Logo.png');
   const [receiptLogoError, setReceiptLogoError] = useState('');
   const [profile, setProfile] = useState<RecapProfile | null>(null);
   const [sources, setSources] = useState<RecapSources | null>(null);
@@ -182,7 +182,7 @@ export function MemberKomikaRecapPage({ router }: { router: Router }) {
   const [receiptLogoReady, setReceiptLogoReady] = useState(false);
   useEffect(() => {
     let active = true;
-    void createGrayscaleLogo(settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png').then((grayscaleLogo) => {
+    void createGrayscaleLogo(settings.logo_url ?? '/assets/images/Standupindo%20Pandeglang%20Logo.png').then((grayscaleLogo) => {
       if (active) {
         setReceiptLogo(grayscaleLogo);
         setReceiptLogoReady(true);
@@ -415,7 +415,7 @@ export function MemberKomikaRecapPage({ router }: { router: Router }) {
     <div className="animate-fade-in">
       <PageHeader router={router} title="Komika Recap" subtitle="My year on stage." />
       <div className="container-app max-w-3xl space-y-4 py-5 sm:py-7">
-        <section className="rounded-2xl border border-blue-100 bg-white p-4 shadow-[0_8px_24px_rgba(235,37,57,0.07)] sm:p-5">
+        <section className="rounded-2xl border border-blue-100 bg-white p-4 shadow-[0_8px_24px_rgba(24,24,27,0.07)] sm:p-5">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><CalendarDays className="h-5 w-5" /></span>
             <div className="min-w-0">
@@ -507,7 +507,7 @@ export function MemberKomikaRecapPage({ router }: { router: Router }) {
             <article ref={receiptRef} className="komika-recap-receipt relative mx-auto w-full max-w-md bg-[#fffefa] px-5 py-6 font-mono text-[11px] text-black sm:px-7 sm:text-xs" style={{ backgroundImage: `url("${RECEIPT_TEXTURE_URL}")`, backgroundSize: '100% 100%' }}>
               <header className="text-center">
                 <img src={receiptLogo} alt="" crossOrigin="anonymous" data-receipt-logo className="mx-auto mb-2 h-14 w-auto object-contain" />
-                <p className="text-xs font-extrabold tracking-wide sm:text-sm">STANDUPINDO SERANG</p>
+                <p className="text-xs font-extrabold tracking-wide sm:text-sm">STANDUPINDO PANDEGLANG</p>
                 <div aria-hidden="true" className="mt-2 border-y border-dashed border-zinc-500 py-0.5" />
                 <h1 className="mt-3 text-base font-black sm:text-lg">MY YEAR ON STAGE · {recap.year}</h1>
                 <p className="mt-1 text-[10px] font-bold tracking-[0.16em]">COMEDIAN RECAP</p>

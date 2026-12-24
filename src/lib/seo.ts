@@ -32,7 +32,7 @@ export function seoDescription(value: string | null | undefined, fallback: strin
   return `${shortened.slice(0, lastSpace > 100 ? lastSpace : 157).trimEnd()}...`;
 }
 
-export function setPageMetadata({ path, title, description, image, siteName = 'Standupindo Serang' }: PageMetadata) {
+export function setPageMetadata({ path, title, description, image, siteName = 'Standupindo Pandeglang' }: PageMetadata) {
   const canonicalPath = path.startsWith('/') ? path : '/';
   const canonicalUrl = new URL(canonicalPath, window.location.origin).toString();
   const imageUrl = new URL(image || DEFAULT_SHARE_IMAGE, window.location.origin).toString();

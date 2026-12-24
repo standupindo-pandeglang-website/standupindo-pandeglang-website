@@ -238,7 +238,7 @@ export function AdminAccountsPage({ onNotice }: { onNotice: (message: string, va
               <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${roleDropdownOpen ? 'rotate-180 text-blue-600' : ''}`} />
             </button>
             {roleDropdownOpen && (
-              <div className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_16px_36px_rgba(42,15,18,0.2)]" role="listbox" aria-label="Pilih role admin">
+              <div className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-blue-100 bg-white p-1.5 shadow-[0_16px_36px_rgba(0,0,0,0.2)]" role="listbox" aria-label="Pilih role admin">
                 {(['open_mic_admin', 'event_admin', 'admin_ticket', 'admin_qr'] as const).map((option) => {
                   const Icon = option === 'open_mic_admin' ? UserRound : option === 'event_admin' ? CalendarDays : option === 'admin_ticket' ? Ticket : ScanLine;
                   const selected = role === option;
@@ -264,7 +264,7 @@ export function AdminAccountsPage({ onNotice }: { onNotice: (message: string, va
               </span>
               <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${eventDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
-            {eventDropdownOpen && <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_16px_36px_rgba(42,15,18,0.2)]">
+            {eventDropdownOpen && <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_16px_36px_rgba(0,0,0,0.2)]">
               <div className="border-b border-slate-100 p-2.5">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

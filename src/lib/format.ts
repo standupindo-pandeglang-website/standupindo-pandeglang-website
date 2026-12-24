@@ -1,4 +1,4 @@
-import type { OpenMic } from '@/lib/types';
+import type { AttendanceStatus, OpenMic } from '@/lib/types';
 
 const MONTHS = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -12,8 +12,8 @@ export function formatStageName(value: string): string {
 export function isStandupindoOrganizer(organizer: string | null) {
   const normalized = (organizer ?? '').toLocaleLowerCase('id-ID').replace(/[^a-z0-9]/g, '');
   return [
-    'standupindoserang',
-    'komunitasstandupindoserang',
+    'standupindopandeglang',
+    'komunitasstandupindopandeglang',
   ].includes(normalized);
 }
 
@@ -28,6 +28,10 @@ export function getOpenMicNumbers(openMics: Array<Pick<OpenMic, 'id' | 'date' | 
 export function getOpenMicStatus(status: 'upcoming' | 'completed' | 'cancelled', date: string): 'upcoming' | 'completed' | 'cancelled' {
   if (status === 'cancelled' || status === 'completed') return status;
   return isUpcoming(date) ? 'upcoming' : 'completed';
+}
+
+export function getPublicOpenMicLineupAttendanceStatus(openMic: Pick<OpenMic, 'status' | 'date'>): AttendanceStatus {
+  return getOpenMicStatus(openMic.status, openMic.date) === 'completed' ? 'attended' : 'unmarked';
 }
 
 export function getEventStatus(status: 'upcoming' | 'completed' | 'cancelled', date: string): 'upcoming' | 'completed' | 'cancelled' {
@@ -58,7 +62,7 @@ export function normalizeWhatsappNumber(number: string): string {
 export function waLink(number: string, message?: string): string {
   const clean = normalizeWhatsappNumber(number);
   if (!clean) return '#';
-  const text = `?text=${encodeURIComponent(message ?? 'Halo Admin Standupindo Serang, saya ingin menghubungi terkait pendaftaran Open Mic.')}`;
+  const text = `?text=${encodeURIComponent(message ?? 'Halo Admin Standupindo Pandeglang, saya ingin menghubungi terkait pendaftaran Open Mic.')}`;
   return `https://wa.me/${clean}${text}`;
 }
 

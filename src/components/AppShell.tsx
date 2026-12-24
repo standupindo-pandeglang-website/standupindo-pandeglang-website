@@ -119,7 +119,7 @@ export function AppShell({ router, settings, children }: AppShellProps) {
   }, [router.path]);
 
   return (
-    <div ref={shellRef} className={`public-page-background ${publicBackgroundClass} flex min-h-screen flex-col ${isTicketAccessPage ? 'bg-slate-200' : isEventDocumentationPage ? 'bg-[#120304]' : isPublicNavyPage ? 'bg-[#1a0e10]' : 'bg-slate-50'}`}>
+    <div ref={shellRef} className={`public-page-background ${publicBackgroundClass} flex min-h-screen flex-col ${isTicketAccessPage ? 'bg-slate-200' : isEventDocumentationPage ? 'bg-[#09090B]' : isPublicNavyPage ? 'bg-[#18181B]' : 'bg-slate-50'}`}>
       {!isTicketAccessPage && !isEventDocumentationPage && <DesktopNavbar router={router} settings={settings} />}
       {showMerchBanner && merchConfig && (
         <div className="pointer-events-none fixed inset-x-0 top-16 z-[35] md:top-[4.5rem]">
@@ -142,15 +142,15 @@ export function AppShell({ router, settings, children }: AppShellProps) {
           <div className="grid gap-5 md:grid-cols-4 md:gap-6">
             <div className="md:col-span-2">
               <div className="flex items-center gap-2.5">
-                <span className="relative flex shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-0.5 shadow-[0_5px_14px_rgba(219,29,48,0.1)]">
+                <span className="relative flex shrink-0 items-center justify-center">
                   <span className="site-brand-logo-light-leak relative isolate block h-12 w-auto overflow-hidden rounded-md sm:h-14">
-                    <img src={settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png'} alt={settings.site_name} width={640} height={859} className="block h-full w-auto rounded-md object-contain" />
+                    <img src={settings.logo_url ?? '/assets/images/Standupindo%20Pandeglang%20Logo.png'} alt={settings.site_name} width={640} height={859} className="block h-full w-auto rounded-md object-contain" />
                   </span>
                 </span>
-                <span className="max-w-[14rem] truncate text-sm font-extrabold leading-tight tracking-tight text-slate-900">
+                <span className="max-w-[14rem] truncate text-sm font-extrabold leading-tight tracking-tight text-[#000000]">
                   <span className="sm:hidden">
                     <span className="block">{footerBrandFirst || settings.site_short_name}</span>
-                    {footerBrandSecond && <span className="mt-0.5 block text-yellow-600">{footerBrandSecond}</span>}
+                    {footerBrandSecond && <span className="mt-0.5 block text-[#000000]">{footerBrandSecond}</span>}
                   </span>
                   <span className="hidden sm:inline">{settings.site_short_name}</span>
                 </span>

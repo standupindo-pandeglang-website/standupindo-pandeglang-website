@@ -1079,7 +1079,7 @@ export function TicketOrderPage({ router, slug, ticketId }: Props) {
                   <p role="timer" aria-live="off" className="font-mono text-lg font-black tabular-nums">{midtransPaymentExpired ? '00:00' : `${String(Math.floor(midtransSecondsRemaining / 60)).padStart(2, '0')}:${String(midtransSecondsRemaining % 60).padStart(2, '0')}`}</p>
                 </div>
               </div>}
-              {canContinuePayment && <button type="button" onClick={() => void startMidtransCheckout(savedOrder)} disabled={uploadingProof || midtransPaymentExpired} className="btn-primary w-full">{uploadingProof ? 'Menyiapkan checkout...' : midtransPaymentExpired ? 'Waktu pembayaran habis' : 'Lanjutkan pembayaran MIDTRANS'}</button>}
+              {canContinuePayment && <button type="button" onClick={() => void startMidtransCheckout(savedOrder)} disabled={uploadingProof || midtransPaymentExpired} className="btn-gold w-full">{uploadingProof ? 'Menyiapkan checkout...' : midtransPaymentExpired ? 'Waktu pembayaran habis' : 'Lanjutkan pembayaran MIDTRANS'}</button>}
               <button type="button" onClick={() => void refreshMidtransStatus(savedOrder)} disabled={checkingMidtransStatus} className="btn-secondary w-full">{checkingMidtransStatus ? 'Memeriksa status...' : 'Periksa status pembayaran'}</button>
               {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
             </div>}
@@ -1088,7 +1088,7 @@ export function TicketOrderPage({ router, slug, ticketId }: Props) {
               <h3 className="font-extrabold text-slate-900">Kirim Bukti Pembayaran</h3>
               <div><label className="label-field" htmlFor="ticket-payment-proof">Bukti transfer</label><input id="ticket-payment-proof" type="file" accept="image/jpeg,image/png,image/webp" onChange={(input) => setProofFile(input.target.files?.[0] ?? null)} className="input-field" required /><p className="mt-1 text-xs text-slate-500">JPG, PNG, WEBP · Maks. 5 MB</p></div>
               {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{error}</p>}
-              <button type="submit" disabled={uploadingProof} className="btn-primary w-full">{uploadingProof ? 'Mengirim bukti...' : <><Upload className="h-4 w-4" /> Kirim Bukti Pembayaran</>}</button>
+              <button type="submit" disabled={uploadingProof} className="btn-gold w-full">{uploadingProof ? 'Mengirim bukti...' : <><Upload className="h-4 w-4" /> Kirim Bukti Pembayaran</>}</button>
             </form>}
             {isWaitingForVerification && <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
               <p>Bukti pembayaran diterima. Order sudah masuk ke Admin Tiket untuk diverifikasi.</p>
@@ -1159,7 +1159,7 @@ export function TicketOrderPage({ router, slug, ticketId }: Props) {
                 <img src={event.poster} alt={`Poster ${event.title}`} className="w-24 shrink-0 self-stretch rounded-xl bg-white object-contain ring-1 ring-slate-200 sm:w-28" />
               ) : (
                 <span className="flex w-24 shrink-0 items-center justify-center self-stretch overflow-hidden rounded-xl bg-white ring-1 ring-blue-100 sm:w-28">
-                  <img src={settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png'} alt="Logo Standupindo Serang" className="h-9 w-9 object-contain" />
+                  <img src={settings.logo_url ?? '/assets/images/Standupindo%20Pandeglang%20Logo.png'} alt="Logo Standupindo Pandeglang" className="h-9 w-9 object-contain" />
                 </span>
               )}
               <div className="min-w-0 flex-1">
@@ -1221,7 +1221,7 @@ export function TicketOrderPage({ router, slug, ticketId }: Props) {
               <label className="label-field" htmlFor="ticket-voucher-code">Kode Voucher (Opsional)</label>
               <div className="flex min-w-0 items-stretch gap-2">
                 <input id="ticket-voucher-code" disabled={Boolean(savedOrder)} value={voucherCode} onChange={(input) => updateVoucherCode(input.target.value)} onKeyDown={(input) => { if (input.key === 'Enter') { input.preventDefault(); void applyVoucher(); } }} className="input-field min-w-0 flex-1 font-mono font-semibold uppercase" autoComplete="off" placeholder="Masukkan Kode Voucher" />
-                <button type="button" onClick={() => void applyVoucher()} disabled={Boolean(savedOrder) || voucherLoading || !buyerInfoReady} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#ff1028] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 sm:px-5">
+                <button type="button" onClick={() => void applyVoucher()} disabled={Boolean(savedOrder) || voucherLoading || !buyerInfoReady} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#18181B] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 sm:px-5">
                   {voucherLoading ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Memeriksa</> : <>Pakai <ArrowRight className="h-4 w-4" /></>}
                 </button>
               </div>
@@ -1274,7 +1274,7 @@ export function TicketOrderPage({ router, slug, ticketId }: Props) {
               </label>
             </div>
             {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{error}</p>}
-            {(manualCheckoutAllowed || midtransCheckoutAllowed) && <button type="submit" disabled={uploadingProof || quoteLoading || (manualCheckoutAllowed && !paymentMethod) || !legalAccepted} className="btn-primary w-full !py-3.5 text-base">
+            {(manualCheckoutAllowed || midtransCheckoutAllowed) && <button type="submit" disabled={uploadingProof || quoteLoading || (manualCheckoutAllowed && !paymentMethod) || !legalAccepted} className="btn-gold w-full !py-3.5 text-base">
               {uploadingProof || quoteLoading ? 'Memeriksa harga...' : <><ArrowRight className="h-4 w-4" /> {midtransCheckoutAllowed ? 'Lanjut ke Midtrans' : 'Konfirmasi & Kirim Orderan'}</>}
             </button>}
           </form>
@@ -1293,7 +1293,7 @@ export function TicketOrderPage({ router, slug, ticketId }: Props) {
               {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{error}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
                 <button type="button" onClick={() => setPaymentConfirmationOpen(false)} disabled={uploadingProof} className="btn-secondary flex-1">Periksa Lagi</button>
-                <button type="button" onClick={() => void (midtransCheckoutAllowed ? confirmMidtransOrder() : confirmPaymentProof())} disabled={uploadingProof || !legalAccepted} className="btn-primary flex-1">
+                <button type="button" onClick={() => void (midtransCheckoutAllowed ? confirmMidtransOrder() : confirmPaymentProof())} disabled={uploadingProof || !legalAccepted} className="btn-gold flex-1">
                   {uploadingProof ? 'Memproses order...' : <><ArrowRight className="h-4 w-4" /> {midtransCheckoutAllowed ? 'Buat Order & Buka Midtrans' : 'Konfirmasi & Kirim Orderan'}</>}
                 </button>
               </div>

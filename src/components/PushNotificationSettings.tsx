@@ -269,7 +269,7 @@ export function PushNotificationSettings() {
           type="button"
           disabled={busy || status === 'loading' || status === 'unsupported' || status === 'not-installed' || status === 'permission-denied'}
           onClick={() => void enableNotifications()}
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="btn-gold mt-4 w-full disabled:translate-y-0 disabled:shadow-none sm:w-auto"
         >
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
           Aktifkan Notifikasi
@@ -280,7 +280,7 @@ export function PushNotificationSettings() {
           type="button"
           disabled={busy}
           onClick={() => void retryTestNotification()}
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+          className="btn-gold mt-4 w-full disabled:translate-y-0 disabled:shadow-none sm:w-auto"
         >
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
           Kirim Ulang Notifikasi Uji

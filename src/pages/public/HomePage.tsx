@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { EmptyOpenMicState } from '@/components/ui/EmptyOpenMicState';
 import { EmptyEventState } from '@/components/ui/EmptyEventState';
 import { PartnerMarqueeCollection } from '@/components/ui/PartnerMarquee';
-import { getEventStatus, getOpenMicNumbers, getOpenMicStatus } from '@/lib/format';
+import { getEventStatus, getOpenMicNumbers, getOpenMicStatus, getPublicOpenMicLineupAttendanceStatus } from '@/lib/format';
 import { CcsScheduleHighlights } from '@/components/CcsScheduleHighlights';
 import { HomeOpenMicRanking } from '@/components/HomeOpenMicRanking';
 
@@ -32,12 +32,12 @@ function HomeSectionHeader({ eyebrow, title, subtitle, icon, iconLabel, onViewAl
   return (
     <div className="home-section-header flex min-h-[5.5rem] items-center justify-between gap-3 sm:min-h-[6rem] sm:gap-4">
       <div className="min-w-0 flex-1">
-        <p className="mb-1.5 flex items-center gap-2 text-[9px] font-extrabold uppercase tracking-[0.18em] text-red-200 sm:text-[10px]">
+        <p className="mb-1.5 flex items-center gap-2 text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#FDE68A] sm:text-[10px]">
           {eyebrow}
-          <span className="h-[3px] w-5 rounded-full bg-[#ff737b]" aria-hidden="true" />
+          <span className="h-[3px] w-5 rounded-full bg-[#D4A72C]" aria-hidden="true" />
         </p>
         <h2 className="text-[clamp(1.25rem,6.2vw,1.85rem)] font-black leading-[1.08] tracking-[-0.04em] text-white sm:text-3xl">
-          {title}<span className="text-[#ff737b]" aria-hidden="true">.</span>
+          {title}<span className="text-[#D4A72C]" aria-hidden="true">.</span>
         </h2>
         <p className="mt-1 text-xs font-medium leading-snug text-white/80 sm:mt-1.5 sm:text-sm">{subtitle}</p>
       </div>
@@ -46,7 +46,7 @@ function HomeSectionHeader({ eyebrow, title, subtitle, icon, iconLabel, onViewAl
           type="button"
           onClick={onViewAll}
           aria-label={iconLabel}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D62828] text-white shadow-[0_8px_18px_rgba(214,40,40,0.2)] transition hover:bg-[#b91c1c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D62828] focus-visible:ring-offset-2 sm:h-12 sm:w-12"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-white shadow-[0_8px_18px_rgba(24,24,27,0.2)] transition hover:bg-[#3F3F46] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#18181B] focus-visible:ring-offset-2 sm:h-12 sm:w-12"
         >
           {icon}
         </button>
@@ -668,12 +668,14 @@ export function HomePage({ router }: Props) {
         const ids = micsList.map((m) => m.id);
         const { data: regs } = await supabase
           .from('open_mic_registrations')
-          .select('open_mic_id')
+          .select('open_mic_id, attendance_status')
           .in('open_mic_id', ids)
-          .eq('status', 'confirmed')
-          .neq('attendance_status', 'absent');
+          .eq('status', 'confirmed');
         const counts: Record<string, number> = {};
-        (regs ?? []).forEach((r: { open_mic_id: string }) => {
+        const micById = new Map(micsList.map((mic) => [mic.id, mic]));
+        (regs ?? []).forEach((r: { open_mic_id: string; attendance_status: 'unmarked' | 'attended' | 'absent' }) => {
+          const mic = micById.get(r.open_mic_id);
+          if (!mic || r.attendance_status !== getPublicOpenMicLineupAttendanceStatus(mic)) return;
           counts[r.open_mic_id] = (counts[r.open_mic_id] ?? 0) + 1;
         });
         setConfirmedCounts(counts);
@@ -691,24 +693,24 @@ export function HomePage({ router }: Props) {
         <div className="hero-flag-glow hero-flag-glow-two" aria-hidden="true" />
         <div className="hero-flag-wave hero-flag-wave-one" aria-hidden="true" />
         <div className="hero-flag-wave hero-flag-wave-two" aria-hidden="true" />
-        <img src={settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png'} alt="" aria-hidden="true" width={640} height={859} fetchPriority="high" className="hero-watermark" />
+        <img src={settings.logo_url ?? '/assets/images/Standupindo%20Pandeglang%20Logo.png'} alt="" aria-hidden="true" width={640} height={859} fetchPriority="high" className="hero-watermark" />
 
         <div className="container-app relative z-10 py-7 sm:py-10 lg:py-16">
           <div className="max-w-2xl animate-fade-up">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 text-[11px] font-semibold ring-1 ring-white/20 backdrop-blur-sm sm:text-xs">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FFC72C] text-[#6B1F2A]">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#D4A72C] text-[#292929]">
                 <Sparkles className="h-3 w-3" />
               </span>
-              Standupindo Serang · Kota Serang, Banten
+              Standupindo Pandeglang · Kabupaten Pandeglang, Banten
             </div>
             <h1 className="mt-4 max-w-3xl text-[2.2rem] font-extrabold leading-[1.05] tracking-[-0.04em] text-white sm:mt-5 sm:text-4xl lg:text-[4rem]">
-              {settings.home_hero_title?.trim() || 'Serang dengan Tawa'}
+              {settings.home_hero_title?.trim() || 'TERTAWA TERBADAK-BADAK'}
             </h1>
             <p className="mt-4 max-w-2xl text-[13px] font-semibold leading-6 text-[#FFF0C2] sm:mt-5 sm:text-base sm:leading-7 lg:text-lg lg:leading-8">
               {settings.home_hero_description?.trim() || 'Orang-orang yang percaya bahwa komedi bisa menjadi ruang untuk berkarya, belajar, dan saling terhubung.'}
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row">
-              <button onClick={() => router.navigate('/open-mic')} className="home-open-mic-cta inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#6B1F2A] shadow-[0_12px_24px_rgba(107,31,42,0.22)] transition-all hover:scale-[1.02] hover:shadow-[0_16px_28px_rgba(107,31,42,0.28)] active:scale-95">
+              <button onClick={() => router.navigate('/open-mic')} className="home-open-mic-cta inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#292929] shadow-[0_12px_24px_rgba(41,41,41,0.22)] transition-all hover:scale-[1.02] hover:shadow-[0_16px_28px_rgba(41,41,41,0.28)] active:scale-95">
                 <span className="relative z-10 inline-flex items-center gap-2">
                   <Mic aria-hidden="true" className="home-hero-cta-icon home-hero-cta-icon-mic h-5 w-5 sm:h-[1.375rem] sm:w-[1.375rem]" /> Temukan Open Mic
                 </span>
@@ -731,7 +733,7 @@ export function HomePage({ router }: Props) {
               type="button"
               onClick={() => router.navigate(`/recap/${publishedRecap.year}`)}
               aria-label={`Buka Annual Recap ${publishedRecap.year}`}
-              className="group flex w-full items-center justify-between gap-4 overflow-hidden rounded-2xl border border-[#6B1F2A]/20 bg-gradient-to-r from-[#6B1F2A] via-[#8F2630] to-[#D62828] px-5 py-5 text-left text-white shadow-[0_12px_28px_rgba(107,31,42,0.16)] transition hover:shadow-[0_16px_34px_rgba(107,31,42,0.22)] sm:px-7 sm:py-6"
+              className="group flex w-full items-center justify-between gap-4 overflow-hidden rounded-2xl border border-[#292929]/20 bg-gradient-to-r from-[#292929] via-[#3F3F46] to-[#18181B] px-5 py-5 text-left text-white shadow-[0_12px_28px_rgba(41,41,41,0.16)] transition hover:shadow-[0_16px_34px_rgba(41,41,41,0.22)] sm:px-7 sm:py-6"
             >
               <span className="min-w-0">
                 <span className="inline-flex rounded-full border border-amber-200/40 bg-amber-300/15 px-2.5 py-1 text-[10px] font-bold uppercase text-amber-100">Cerita tahunan</span>
@@ -837,14 +839,14 @@ export function HomePage({ router }: Props) {
         <section data-home-reveal className="home-reveal">
           {!loading && komika.length === 0 ? (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:gap-4 sm:p-4">
-              <div className="min-w-0 flex-1 border-l-4 border-l-blue-500 pl-3 sm:pl-4"><SectionHeader title="Komika" subtitle="Kenali talent Standupindo Serang." /></div>
+              <div className="min-w-0 flex-1 border-l-4 border-l-blue-500 pl-3 sm:pl-4"><SectionHeader title="Komika" subtitle="Kenali talent Standupindo Pandeglang." /></div>
               <button type="button" onClick={() => router.navigate('/komika')} aria-label="Lihat semua Komika" className="mr-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center text-blue-600 sm:mr-2"><Drama aria-hidden="true" className="h-8 w-8 sm:h-9 sm:w-9" /></button>
               <button type="button" onClick={() => router.navigate('/komika')} className="hidden items-center gap-1 text-sm font-semibold text-blue-700 transition-all hover:gap-2 sm:inline-flex">
                 Lihat semua <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           ) : (
-            <HomeSectionHeader eyebrow="Meet the Talents" title="Komika" subtitle="Kenali talent Standupindo Serang." icon={<Drama aria-hidden="true" className="h-6 w-6 sm:h-7 sm:w-7" />} iconLabel="Lihat semua Komika" onViewAll={() => router.navigate('/komika')} />
+            <HomeSectionHeader eyebrow="Meet the Talents" title="Komika" subtitle="Kenali talent Standupindo Pandeglang." icon={<Drama aria-hidden="true" className="h-6 w-6 sm:h-7 sm:w-7" />} iconLabel="Lihat semua Komika" onViewAll={() => router.navigate('/komika')} />
           )}
           <div className="mt-6">
             {loading ? (
@@ -877,7 +879,7 @@ export function HomePage({ router }: Props) {
         {/* PARTNERS */}
         {(partnersByCategory.sponsor.length > 0 || partnersByCategory.support.length > 0 || partnersByCategory.media_partner.length > 0) && (
           <section data-home-reveal className="home-reveal">
-            <div className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-[0_12px_28px_rgba(32,2,5,0.12)] sm:rounded-3xl sm:p-7">
+            <div className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-[0_12px_28px_rgba(24,24,27,0.12)] sm:rounded-3xl sm:p-7">
               <SectionHeader title="Our Beloved Partner" subtitle="Mereka yang turut mendukung komitmen kami." align="center" />
               <div className="mt-4 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4">
                 <PartnerMarqueeCollection partnersByCategory={partnersByCategory} showCategoryLabels={false} className="partner-marquee-embedded" />
@@ -888,15 +890,15 @@ export function HomePage({ router }: Props) {
 
         {/* CTA COLLABORATION */}
         <section data-home-reveal className="home-reveal">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-brand-800 px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+          <div className="pandeglang-collaboration-card relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#000000] via-[#09090B] to-[#18181B] px-6 py-12 text-center text-white shadow-[0_14px_30px_rgba(0,0,0,0.2)] sm:px-12 sm:py-16">
             <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.3) 0, transparent 40%)' }} />
             <div className="relative mx-auto max-w-xl">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
                 <Handshake className="h-7 w-7" />
               </div>
-              <h2 className="mt-5 text-2xl font-extrabold sm:text-3xl">Mau berkolaborasi dengan Standupindo Serang?</h2>
-              <p className="mt-3 text-sm text-blue-100 sm:text-base">Mari berkolaborasi untuk sponsorship, event, atau partnership venue bersama kami.</p>
-              <button onClick={() => router.navigate('/more/kerja-sama')} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-blue-700 shadow-lg transition hover:scale-[1.02] active:scale-95">
+              <h2 className="mt-5 text-2xl font-extrabold sm:text-3xl">Mau berkolaborasi dengan Standupindo Pandeglang?</h2>
+              <p className="mt-3 text-sm text-white/75 sm:text-base">Mari berkolaborasi untuk sponsorship, event, atau partnership venue bersama kami.</p>
+              <button onClick={() => router.navigate('/more/kerja-sama')} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#D4A72C] px-6 py-3.5 text-sm font-extrabold text-[#111111] shadow-lg transition hover:scale-[1.02] hover:bg-amber-400 active:scale-95">
                 Kerja Sama <ArrowRight className="h-4 w-4" />
               </button>
             </div>

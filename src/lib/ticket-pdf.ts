@@ -2,10 +2,9 @@ import type { jsPDF as JsPdfDocument } from 'jspdf';
 import { formatDate, formatPrice } from '@/lib/format';
 import { LOGO_URL } from '@/lib/types';
 
-const BRAND_RED = [214, 40, 40] as const;
-const BRAND_RED_DARK = [185, 28, 43] as const;
-const BRAND_YELLOW = [255, 199, 44] as const;
-const BRAND_RED_TINT = [254, 242, 242] as const;
+const BRAND_BLACK = [24, 24, 27] as const;
+const BRAND_GOLD = [212, 167, 44] as const;
+const BRAND_GOLD_TINT = [255, 251, 235] as const;
 
 export interface ETicketEvent {
   title: string;
@@ -79,17 +78,15 @@ async function loadLogoData(logoUrl?: string | null): Promise<{ data: string; wi
   try {
     await image.decode();
   } catch {
-    throw new Error('Logo Standupindo Serang gagal dimuat.');
+    throw new Error('Logo Standupindo Pandeglang gagal dimuat.');
   }
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Logo Standupindo Serang tidak dapat diproses di browser ini.');
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  if (!context) throw new Error('Logo Standupindo Pandeglang tidak dapat diproses di browser ini.');
   context.drawImage(image, 0, 0);
-  return { data: canvas.toDataURL('image/jpeg', 0.92), width: image.naturalWidth, height: image.naturalHeight };
+  return { data: canvas.toDataURL('image/png'), width: image.naturalWidth, height: image.naturalHeight };
 }
 
 function fitWithin(width: number, height: number, maxWidth: number, maxHeight: number) {
@@ -143,20 +140,20 @@ export async function createETicketPdfDocument({
 
   tickets.forEach((ticket, index) => {
     if (index > 0) doc.addPage([148, 225], 'portrait');
-    doc.setFillColor(...BRAND_RED);
+    doc.setFillColor(...BRAND_BLACK);
     doc.rect(0, 0, pageWidth, 14, 'F');
     const logoSize = fitWithin(logo.width, logo.height, 7, 7);
-    doc.addImage(logo.data, 'JPEG', margin + (7 - logoSize.width) / 2, 4 + (7 - logoSize.height) / 2, logoSize.width, logoSize.height, undefined, 'FAST');
+    doc.addImage(logo.data, 'PNG', margin + (7 - logoSize.width) / 2, 4 + (7 - logoSize.height) / 2, logoSize.width, logoSize.height, undefined, 'FAST');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     const brandTextX = margin + 9;
     doc.setTextColor(255, 255, 255);
     doc.text('STANDUPINDO', brandTextX, 10);
-    doc.setTextColor(...BRAND_YELLOW);
-    doc.text('SERANG', brandTextX + doc.getTextWidth('STANDUPINDO '), 10);
+    doc.setTextColor(255, 255, 255);
+    doc.text('PANDEGLANG', brandTextX + doc.getTextWidth('STANDUPINDO '), 10);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    doc.setTextColor(255, 235, 235);
+    doc.setTextColor(...BRAND_GOLD);
     doc.text('E-TICKET RESMI', right, 10, { align: 'right' });
 
     if (poster) {
@@ -165,11 +162,11 @@ export async function createETicketPdfDocument({
       doc.roundedRect(margin, 16, 50, 62, 2, 2, 'F');
       doc.addImage(poster.data, 'JPEG', margin + (50 - size.width) / 2, 16 + (62 - size.height) / 2, size.width, size.height, undefined, 'FAST');
     } else {
-      doc.setFillColor(...BRAND_RED_TINT);
+      doc.setFillColor(...BRAND_GOLD_TINT);
       doc.roundedRect(margin, 16, 50, 62, 2, 2, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9);
-      doc.setTextColor(...BRAND_RED);
+      doc.setTextColor(...BRAND_BLACK);
       doc.text('POSTER EVENT', margin + 25, 48, { align: 'center' });
     }
 
@@ -177,7 +174,7 @@ export async function createETicketPdfDocument({
     const infoWidth = right - infoX;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    doc.setTextColor(...BRAND_RED);
+    doc.setTextColor(...BRAND_BLACK);
     doc.text('EVENT', infoX, 20);
     doc.setFontSize(13);
     doc.setTextColor(15, 23, 42);
@@ -228,11 +225,11 @@ export async function createETicketPdfDocument({
     doc.setTextColor(100, 116, 139);
     doc.text('TUNJUKKAN QR SAAT CHECK-IN', qrX + qrSize / 2, qrY + qrSize + 5, { align: 'center' });
 
-    doc.setFillColor(...BRAND_RED_TINT);
+    doc.setFillColor(...BRAND_GOLD_TINT);
     doc.roundedRect(margin, 168, right - margin, 11, 2, 2, 'F');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.setTextColor(...BRAND_RED_DARK);
+    doc.setTextColor(...BRAND_BLACK);
     doc.text(`TIKET ${ticket.sequence_no}`, pageWidth / 2, 175.2, { align: 'center' });
 
     doc.setDrawColor(203, 213, 225);
@@ -265,8 +262,8 @@ export async function createETicketPdfDocument({
     doc.line(margin, 218, right, 218);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    doc.setTextColor(...BRAND_RED_DARK);
-    doc.text((siteName || 'Standupindo Serang').toUpperCase(), pageWidth / 2, 222, { align: 'center' });
+    doc.setTextColor(...BRAND_BLACK);
+    doc.text((siteName || 'Standupindo Pandeglang').toUpperCase(), pageWidth / 2, 222, { align: 'center' });
   });
 
   return doc;

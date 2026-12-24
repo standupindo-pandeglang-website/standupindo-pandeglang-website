@@ -182,7 +182,7 @@ serve(async (request) => {
           app_identity: appIdentity,
           target_subscription_id: subscription.id,
           title: 'Test Web Push',
-          body: 'Notifikasi Web Push Standupindo Serang berhasil diterima.',
+          body: 'Notifikasi Web Push Standupindo Pandeglang berhasil diterima.',
           url: appIdentity === 'admin' ? '/admin' : appIdentity === 'member' ? '/member' : '/',
         }),
       });

@@ -206,7 +206,7 @@ export function NotificationInbox({
         aria-haspopup="dialog"
       >
         <Bell className="h-5 w-5" />
-        {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-extrabold text-white">{badge}</span>}
+        {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-extrabold text-zinc-950">{badge}</span>}
       </button>
 
       {panelMounted && panelPosition && createPortal(<div
@@ -231,7 +231,7 @@ export function NotificationInbox({
             ? 'cubic-bezier(0.22, 1.35, 0.36, 1)'
             : 'cubic-bezier(0.4, 0, 1, 1)',
         }}
-        className={`z-[60] overflow-hidden bg-white shadow-[0_16px_36px_rgba(42,15,18,0.24)] ring-1 ring-slate-900/10 transition-[opacity,transform] motion-reduce:transition-none ${panelPosition.mobile ? 'rounded-b-2xl' : 'rounded-2xl'} ${panelVisible ? 'translate-y-0 scale-100 opacity-100' : open ? '-translate-y-2 scale-[0.94] opacity-0' : '-translate-y-1 scale-[0.96] opacity-0 pointer-events-none'}`}
+        className={`z-[60] overflow-hidden bg-white shadow-[0_16px_36px_rgba(0,0,0,0.24)] ring-1 ring-slate-900/10 transition-[opacity,transform] motion-reduce:transition-none ${panelPosition.mobile ? 'rounded-b-2xl' : 'rounded-2xl'} ${panelVisible ? 'translate-y-0 scale-100 opacity-100' : open ? '-translate-y-2 scale-[0.94] opacity-0' : '-translate-y-1 scale-[0.96] opacity-0 pointer-events-none'}`}
       >
         <div className="px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
           <div className="flex items-start justify-between gap-2">

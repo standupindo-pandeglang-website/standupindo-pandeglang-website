@@ -2,22 +2,25 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <link id="app-icon" rel="icon" type="image/png" sizes="582x582" href="/assets/images/favicon.png?v=6" />
-    <link id="app-touch-icon" rel="apple-touch-icon" sizes="192x192" href="/assets/images/pwa-public-192.png?v=13" />
+    <link id="app-icon" rel="icon" type="image/png" sizes="1254x1254" href="/assets/images/favicon.png?v=7" />
+    <link id="app-touch-icon" rel="apple-touch-icon" sizes="267x267" href="/assets/images/pwa-publik.png?v=14" />
     <script>
       (() => {
         const path = window.location.pathname;
         const isAdmin = path.startsWith('/admin');
         const isMember = path.startsWith('/member');
         const app = isAdmin
-          ? { manifest: '/manifest.admin.webmanifest?v=13', icon: '/assets/images/pwa-admin-192.png?v=13' }
+          ? { manifest: '/manifest.admin.webmanifest?v=14', icon: '/assets/images/pwa-admin.png?v=14' }
           : isMember
-            ? { manifest: '/manifest.member.webmanifest?v=13', icon: '/assets/images/pwa-member-192.png?v=13' }
-            : { manifest: '/manifest.public.webmanifest?v=13', icon: '/assets/images/pwa-public-192.png?v=13' };
+            ? { manifest: '/manifest.member.webmanifest?v=14', icon: '/assets/images/pwa-member.png?v=14' }
+            : { manifest: '/manifest.public.webmanifest?v=14', icon: '/assets/images/pwa-publik.png?v=14' };
         const icon = document.getElementById('app-icon');
-        if (icon) icon.setAttribute('href', '/assets/images/favicon.png?v=6');
+        if (icon) icon.setAttribute('href', '/assets/images/favicon.png?v=7');
         const touchIcon = document.getElementById('app-touch-icon');
-        if (touchIcon) touchIcon.setAttribute('href', app.icon);
+        if (touchIcon) {
+          touchIcon.setAttribute('href', app.icon);
+          touchIcon.setAttribute('sizes', '267x267');
+        }
         const link = document.createElement('link');
         link.rel = 'manifest';
         link.href = app.manifest;
@@ -25,24 +28,24 @@
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#D62828" />
-    <title>Standupindo Serang | Komunitas Stand Up Comedy Serang</title>
-    <meta name="description" content="Standupindo Serang adalah komunitas stand up comedy di Kota Serang, Banten. Temukan jadwal open mic, profil komika lokal, acara komedi, dokumentasi panggung, dan informasi bergabung bersama komunitas." />
+    <meta name="theme-color" content="#18181B" />
+    <title>Standupindo Pandeglang | Komunitas Stand Up Comedy Pandeglang</title>
+    <meta name="description" content="Standupindo Pandeglang adalah komunitas stand up comedy di Kabupaten Pandeglang, Banten. Temukan jadwal open mic, profil komika lokal, acara komedi, dokumentasi panggung, dan informasi bergabung bersama komunitas." />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Standupindo Serang" />
-    <meta property="og:title" content="Standupindo Serang | Komunitas Stand Up Comedy Serang" />
-    <meta property="og:description" content="Standupindo Serang adalah komunitas stand up comedy di Kota Serang, Banten. Temukan jadwal open mic, profil komika lokal, acara komedi, dokumentasi panggung, dan informasi bergabung bersama komunitas." />
-    <meta property="og:image" content="https://standupindoserang.com/assets/images/favicon.png?v=6" />
-    <meta property="og:image:secure_url" content="https://standupindoserang.com/assets/images/favicon.png?v=6" />
+    <meta property="og:site_name" content="Standupindo Pandeglang" />
+    <meta property="og:title" content="Standupindo Pandeglang | Komunitas Stand Up Comedy Pandeglang" />
+    <meta property="og:description" content="Standupindo Pandeglang adalah komunitas stand up comedy di Kabupaten Pandeglang, Banten. Temukan jadwal open mic, profil komika lokal, acara komedi, dokumentasi panggung, dan informasi bergabung bersama komunitas." />
+    <meta property="og:image" content="/assets/images/Standupindo%20Pandeglang%20Logo.png" />
+    <meta property="og:image:secure_url" content="/assets/images/Standupindo%20Pandeglang%20Logo.png" />
     <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="582" />
-    <meta property="og:image:height" content="582" />
-    <meta property="og:image:alt" content="Ikon Standupindo Serang" />
+    <meta property="og:image:width" content="1254" />
+    <meta property="og:image:height" content="1254" />
+    <meta property="og:image:alt" content="Logo Standupindo Pandeglang" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Standupindo Serang | Komunitas Stand Up Comedy Serang" />
-    <meta name="twitter:description" content="Standupindo Serang adalah komunitas stand up comedy di Kota Serang, Banten. Temukan jadwal open mic, profil komika lokal, acara komedi, dokumentasi panggung, dan informasi bergabung bersama komunitas." />
-    <meta name="twitter:image" content="https://standupindoserang.com/assets/images/favicon.png?v=6" />
-    <link rel="preload" as="image" href="/assets/images/Standupindo%20Serang%20Logo.png" fetchpriority="high" />
+    <meta name="twitter:title" content="Standupindo Pandeglang | Komunitas Stand Up Comedy Pandeglang" />
+    <meta name="twitter:description" content="Standupindo Pandeglang adalah komunitas stand up comedy di Kabupaten Pandeglang, Banten. Temukan jadwal open mic, profil komika lokal, acara komedi, dokumentasi panggung, dan informasi bergabung bersama komunitas." />
+    <meta name="twitter:image" content="/assets/images/Standupindo%20Pandeglang%20Logo.png" />
+    <link rel="preload" as="image" href="/assets/images/Standupindo%20Pandeglang%20Logo.png" fetchpriority="high" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />

@@ -59,6 +59,7 @@ export function MemberNotificationBell({ router }: { router: import('@/lib/route
   const [channelRevision, setChannelRevision] = useState(0);
   const [legacyStorageFallback, setLegacyStorageFallback] = useState(false);
   const [persistentStorageAvailable, setPersistentStorageAvailable] = useState<boolean | null>(null);
+  const [komikaId, setKomikaId] = useState<string | null>(null);
 
   const loadNotifications = useCallback(async () => {
     if (!user?.id) {
@@ -72,9 +73,11 @@ export function MemberNotificationBell({ router }: { router: import('@/lib/route
       const { profile, error: profileError } = await loadMemberKomikaProfile();
       if (profileError) throw profileError;
       if (!profile?.id) {
+        setKomikaId(null);
         setItems([]);
         return;
       }
+      setKomikaId(profile.id);
 
       const [{ data: registrations, error: registrationError }, { data: evaluations, error: evaluationError }, { data: eventParticipants, error: participantError }, legacyReadIds] = await Promise.all([
         supabase.from('open_mic_registrations').select('id, registration_id, open_mic_id, status, updated_at, open_mics(title, slug)').eq('komika_id', profile.id).in('status', ['confirmed', 'rejected', 'cancelled']).order('updated_at', { ascending: false }),
@@ -218,20 +221,24 @@ export function MemberNotificationBell({ router }: { router: import('@/lib/route
     }
   }, [user?.id]);
 
+  useEffect(() => { void loadNotifications(); }, [loadNotifications]);
+
   useEffect(() => {
-    void loadNotifications();
-    if (!user?.id) return undefined;
+    if (!user?.id || (!komikaId && !persistentStorageAvailable)) return undefined;
     let active = true;
     const channel = supabase.channel(`member-notifications-${user.id}`);
-    channel
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'open_mic_registrations' }, () => void loadNotifications())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_participants' }, () => void loadNotifications())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'evaluations' }, () => void loadNotifications());
+    if (komikaId) {
+      channel
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'open_mic_registrations', filter: `komika_id=eq.${komikaId}` }, () => void loadNotifications())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'event_participants', filter: `komika_id=eq.${komikaId}` }, () => void loadNotifications())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'evaluations', filter: `performer_komika_id=eq.${komikaId}` }, () => void loadNotifications());
+    }
     if (persistentStorageAvailable) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table: 'user_notifications', filter: `user_id=eq.${user.id}` }, () => void loadNotifications());
     }
     channel.subscribe((status) => {
         if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED')) {
+          void loadNotifications();
           setChannelRevision((revision) => revision + 1);
         }
       });
@@ -251,7 +258,7 @@ export function MemberNotificationBell({ router }: { router: import('@/lib/route
       document.removeEventListener('visibilitychange', refreshOnResume);
       void supabase.removeChannel(channel);
     };
-  }, [channelRevision, loadNotifications, persistentStorageAvailable, user?.id]);
+  }, [channelRevision, komikaId, loadNotifications, persistentStorageAvailable, user?.id]);
 
   const unreadItems = useMemo(() => items.filter((item) => !item.readAt), [items]);
   useEffect(() => { setCounts(unreadItems); }, [setCounts, unreadItems]);

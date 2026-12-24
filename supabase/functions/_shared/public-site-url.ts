@@ -8,9 +8,6 @@ export function publicSiteUrl(requestOrigin?: string | null): string {
         throw new Error('Origin request tidak valid.');
       }
 
-      if (requestUrl.hostname === 'standupindoserang.com' || requestUrl.hostname === 'www.standupindoserang.com') {
-        return 'https://standupindoserang.com';
-      }
       if (requestUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(requestUrl.hostname)) {
         return requestUrl.origin;
       }
@@ -29,8 +26,6 @@ export function publicSiteUrl(requestOrigin?: string | null): string {
   if (url.pathname !== '/' || url.username || url.password || url.search || url.hash) {
     throw new Error('PUBLIC_SITE_URL hanya boleh berisi URL dasar website.');
   }
-
-  if (url.hostname === 'www.standupindoserang.com') return 'https://standupindoserang.com';
 
   return url.origin;
 }

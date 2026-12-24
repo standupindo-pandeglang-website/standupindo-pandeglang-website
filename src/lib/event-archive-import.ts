@@ -28,7 +28,7 @@ const ROLE_PRIORITY: Record<EventLineupRole, number> = {
 const ROLE_ALIASES: Record<string, EventLineupRole> = {
   'lineup': 'lineup',
   'lineup cilegon': 'lineup',
-  'lineup serang': 'lineup',
+  'lineup pandeglang': 'lineup',
   'mc host': 'mc_host',
   'guest star': 'guest_star',
   'opener': 'opener',
@@ -144,7 +144,7 @@ export function parseEventArchive(text: string): ArchiveParseResult {
         roles: roles.sort((first, second) => ROLE_PRIORITY[first] - ROLE_PRIORITY[second]),
       }));
       const time = current.time || '19.30';
-      const city = current.city || 'Serang';
+      const city = current.city || 'Pandeglang';
       events.push({
         sourceNumber: current.sourceNumber,
         title: current.title,

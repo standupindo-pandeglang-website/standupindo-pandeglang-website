@@ -117,11 +117,11 @@ function freePassConfirmationEmailHtml(order: {
   time: string | null;
   venue: string | null;
   location: string | null;
-}, accessCode: string, ticketPageUrl: string, logoUrl: string) {
+}, accessCode: string, ticketPageUrl: string, logoUrl: string | null) {
   const email = paymentConfirmationEmailHtml({ ...order, total_price: 0 }, event, accessCode, ticketPageUrl, logoUrl, true);
   const safeEventTitle = event.title.replace(/[\r\n]+/g, ' ').trim();
   email.subject = `FREE PASS ${safeEventTitle} - TIKET KAMU SUDAH SIAP`;
-  email.text = `Halo ${order.full_name},\n\nKamu mendapatkan tiket Free Pass untuk ${event.title}.\n\nDetail Tiket:\nEvent: ${event.title}\nKategori: ${order.ticket_category}\nJumlah tiket: ${order.quantity}\n\nAkses Tiket:\nNomor WhatsApp: ${order.whatsapp}\nKode Akses: ${accessCode}\n\nGunakan Nomor WhatsApp dan Kode Akses tersebut untuk melihat tiket melalui website.\nBuka Tiket Saya: ${ticketPageUrl}\n\nSTANDUPINDO SERANG`;
+  email.text = `Halo ${order.full_name},\n\nKamu mendapatkan tiket Free Pass untuk ${event.title}.\n\nDetail Tiket:\nEvent: ${event.title}\nKategori: ${order.ticket_category}\nJumlah tiket: ${order.quantity}\n\nAkses Tiket:\nNomor WhatsApp: ${order.whatsapp}\nKode Akses: ${accessCode}\n\nGunakan Nomor WhatsApp dan Kode Akses tersebut untuk melihat tiket melalui website.\nBuka Tiket Saya: ${ticketPageUrl}\n\nSTANDUPINDO PANDEGLANG`;
   return email;
 }
 
@@ -719,7 +719,7 @@ serve(async (request) => {
                   Authorization: `Bearer ${resendApiKey}`,
                   'Content-Type': 'application/json',
                   'Idempotency-Key': `ticket-payment-confirmation/${order.id}`,
-                  'User-Agent': 'standupindo-serang-ticketing/1.0',
+                  'User-Agent': 'standupindo-pandeglang-ticketing/1.0',
                 },
                 body: JSON.stringify({
                   from: resendFromAddress(),
@@ -1166,7 +1166,7 @@ serve(async (request) => {
                 Authorization: `Bearer ${resendApiKey}`,
                 'Content-Type': 'application/json',
                 'Idempotency-Key': `free-pass-access/${String(issued.issued_order_id)}`,
-                'User-Agent': 'standupindo-serang-ticketing/1.0',
+                'User-Agent': 'standupindo-pandeglang-ticketing/1.0',
               },
               body: JSON.stringify({
                 from: resendFromAddress(),
@@ -1268,7 +1268,7 @@ serve(async (request) => {
             Authorization: `Bearer ${resendApiKey}`,
             'Content-Type': 'application/json',
             'Idempotency-Key': `ticket-payment-confirmation/${order.id}`,
-            'User-Agent': 'standupindo-serang-ticketing/1.0',
+            'User-Agent': 'standupindo-pandeglang-ticketing/1.0',
           },
           body: JSON.stringify({
             from: resendFromAddress(),

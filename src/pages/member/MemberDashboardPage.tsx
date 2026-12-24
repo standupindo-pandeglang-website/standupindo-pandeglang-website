@@ -8,6 +8,9 @@ import { loadMemberKomikaProfile } from '@/lib/member-profile';
 import { formatDate, getEventStatus, getOpenMicNumbers, getOpenMicStatus, isStandupindoOrganizer } from '@/lib/format';
 import { CcsScheduleHighlights } from '@/components/CcsScheduleHighlights';
 
+type DashboardOpenMic = Pick<OpenMic, 'id' | 'slug' | 'title' | 'poster' | 'date' | 'time' | 'venue' | 'location' | 'status' | 'registration_status' | 'created_at'>;
+type CompletedDashboardOpenMic = Pick<OpenMic, 'id' | 'slug' | 'status' | 'date' | 'time' | 'created_at'>;
+
 const MAIN_MENU = [
   { label: 'Open Mic', to: '/member/open-mic', icon: Mic },
   { label: 'Buku Materi', to: '/member/materials', icon: BookOpen },
@@ -19,13 +22,13 @@ const MAIN_MENU = [
 
 export function MemberDashboardPage({ router }: { router: Router }) {
   const { user } = useAuth();
-  const [openMics, setOpenMics] = useState<OpenMic[]>([]);
-  const [latestCompletedMic, setLatestCompletedMic] = useState<OpenMic | null>(null);
+  const [openMics, setOpenMics] = useState<DashboardOpenMic[]>([]);
+  const [latestCompletedMic, setLatestCompletedMic] = useState<Pick<OpenMic, 'slug'> | null>(null);
   const [attendedOpenMicCount, setAttendedOpenMicCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [displayName, setDisplayName] = useState('Member');
   const [profilePhoto, setProfilePhoto] = useState('');
-  const [openMicHistory, setOpenMicHistory] = useState<MemberOpenMicHistorySubmission[]>([]);
+  const [openMicHistory, setOpenMicHistory] = useState<Array<Pick<MemberOpenMicHistorySubmission, 'activity_type'>>>([]);
   const [stageExperienceCount, setStageExperienceCount] = useState(0);
   const [officialEventCount, setOfficialEventCount] = useState(0);
   const [journeyLoadError, setJourneyLoadError] = useState(false);
@@ -41,7 +44,7 @@ export function MemberDashboardPage({ router }: { router: Router }) {
       const [{ data: micData }, { profile: profileData, error: profileError }, { data: completedMicData }] = await Promise.all([
         supabase
           .from('open_mics')
-          .select('*')
+          .select('id, slug, title, poster, date, time, venue, location, status, registration_status, created_at')
           .eq('published', true)
           .eq('status', 'upcoming')
           .gte('date', today.slice(0, 10))
@@ -49,7 +52,7 @@ export function MemberDashboardPage({ router }: { router: Router }) {
         loadMemberKomikaProfile(),
         supabase
           .from('open_mics')
-          .select('*')
+          .select('id, slug, status, date, time, created_at')
           .eq('published', true)
           .order('date', { ascending: false }),
       ]);
@@ -63,29 +66,29 @@ export function MemberDashboardPage({ router }: { router: Router }) {
       setDisplayName(nextDisplayName);
       setProfilePhoto(profileData?.photo_card?.trim() || profileData?.photo?.trim() || '');
 
-      let historyData: MemberOpenMicHistorySubmission[] = [];
+      let historyData: Array<Pick<MemberOpenMicHistorySubmission, 'activity_type'>> = [];
       if (memberKomikaId) {
         const [
-          { data: registrations, error: registrationError },
+          { count: attendedCount, error: registrationError },
           { data: history, error: openMicHistoryError },
           { data: lineup, error: lineupError },
           { data: experiences, error: experienceError },
         ] = await Promise.all([
-          supabase.from('open_mic_registrations').select('attendance_status').eq('komika_id', memberKomikaId),
-          supabase.from('member_open_mic_history_submissions').select('*').eq('komika_id', memberKomikaId).eq('status', 'approved').order('event_date', { ascending: false }),
+          supabase.from('open_mic_registrations').select('id', { count: 'exact', head: true }).eq('komika_id', memberKomikaId).eq('attendance_status', 'attended'),
+          supabase.from('member_open_mic_history_submissions').select('activity_type').eq('komika_id', memberKomikaId).eq('status', 'approved'),
           supabase.from('event_lineups')
             .select('event_id, event:events!inner(id, slug, date, status, published)')
             .eq('komika_id', memberKomikaId)
             .eq('event.published', true),
-          supabase.from('member_stage_experiences').select('*').eq('komika_id', memberKomikaId),
+          supabase.from('member_stage_experiences').select('organizer').eq('komika_id', memberKomikaId),
         ]);
         if (registrationError || openMicHistoryError || lineupError || experienceError) {
           console.error('Failed to load member performance summary', registrationError ?? openMicHistoryError ?? lineupError ?? experienceError);
           journeyHasError = true;
         }
-        setAttendedOpenMicCount((registrations ?? []).filter((item) => item.attendance_status === 'attended').length);
-        historyData = (history as MemberOpenMicHistorySubmission[]) ?? [];
-        setStageExperienceCount(((experiences as MemberStageExperience[]) ?? [])
+        setAttendedOpenMicCount(attendedCount ?? 0);
+        historyData = (history as Array<Pick<MemberOpenMicHistorySubmission, 'activity_type'>>) ?? [];
+        setStageExperienceCount(((experiences as Array<Pick<MemberStageExperience, 'organizer'>>) ?? [])
           .filter((experience) => !isStandupindoOrganizer(experience.organizer)).length);
         const completedEventIds = new Set(
           ((lineup ?? []) as unknown as { event: { id: string; date: string; status: 'upcoming' | 'completed' | 'cancelled'; published: boolean } }[])
@@ -99,14 +102,14 @@ export function MemberDashboardPage({ router }: { router: Router }) {
         setOfficialEventCount(0);
       }
 
-      setOpenMics((micData as OpenMic[]) ?? []);
-      const previousMic = ((completedMicData as OpenMic[]) ?? [])
+      setOpenMics((micData as DashboardOpenMic[]) ?? []);
+      const previousMic = ((completedMicData as CompletedDashboardOpenMic[]) ?? [])
         .filter((mic) => getOpenMicStatus(mic.status, mic.date) === 'completed')
         .sort((first, second) => second.date.localeCompare(first.date)
           || (second.time ?? '').localeCompare(first.time ?? '')
           || (second.created_at ?? '').localeCompare(first.created_at ?? '')
           || second.id.localeCompare(first.id))[0] ?? null;
-      setLatestCompletedMic(previousMic);
+      setLatestCompletedMic(previousMic ? { slug: previousMic.slug } : null);
       setOpenMicHistory(historyData);
       setJourneyLoadError(journeyHasError);
       setLoading(false);
@@ -125,31 +128,31 @@ export function MemberDashboardPage({ router }: { router: Router }) {
   return (
     <div className="animate-fade-in">
       <div className="container-app max-w-4xl space-y-3 py-3 sm:space-y-4 sm:py-5">
-        <section className="relative isolate overflow-hidden rounded-2xl border border-[#bd525d] bg-gradient-to-r from-[#7f232c] via-[#9b313c] to-[#c04753] text-white shadow-[0_10px_26px_rgba(127,35,44,0.2)]">
+        <section className="relative isolate overflow-hidden rounded-2xl border border-[#D4A72C]/40 bg-gradient-to-r from-[#09090B] via-[#18181B] to-[#292929] text-white shadow-[0_10px_26px_rgba(0,0,0,0.28)]">
           {profilePhoto && <img src={profilePhoto} alt={`Foto profil ${displayName}`} className="absolute right-0 top-[8%] h-[84%] w-[30%] object-cover object-top [mask-image:linear-gradient(90deg,transparent_0%,black_44%,black_100%),linear-gradient(180deg,transparent_0%,black_12%,black_88%,transparent_100%)] [mask-composite:intersect] [-webkit-mask-image:linear-gradient(90deg,transparent_0%,black_44%,black_100%),linear-gradient(180deg,transparent_0%,black_12%,black_88%,transparent_100%)] [-webkit-mask-composite:source-in] sm:inset-y-0 sm:top-0 sm:h-full sm:w-[40%] sm:[mask-image:linear-gradient(90deg,transparent_0%,black_28%,black_100%)] sm:[-webkit-mask-image:linear-gradient(90deg,transparent_0%,black_28%,black_100%)]" />}
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,#23447f_0%,rgba(155,49,60,0.97)_52%,rgba(155,49,60,0.78)_72%,rgba(155,49,60,0.24)_88%,transparent_100%)]" />
-          {profilePhoto && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[30%] bg-[linear-gradient(180deg,rgba(127,35,44,0.52)_0%,rgba(127,35,44,0.12)_24%,transparent_50%,rgba(127,35,44,0.64)_100%)] sm:w-[40%]" />}
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,#09090B_0%,rgba(24,24,27,0.97)_52%,rgba(41,41,41,0.78)_72%,rgba(41,41,41,0.24)_88%,transparent_100%)]" />
+          {profilePhoto && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[30%] bg-[linear-gradient(180deg,rgba(24,24,27,0.52)_0%,rgba(24,24,27,0.12)_24%,transparent_50%,rgba(24,24,27,0.64)_100%)] sm:w-[40%]" />}
           <div className="relative z-10 p-3 sm:p-4">
             <div className="max-w-[78%]">
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-blue-100">Member</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#FDE68A]">Member</p>
               <h1 className="mt-0.5 truncate text-xl font-black leading-tight sm:text-2xl">{displayName}</h1>
-              <p className="mt-0.5 text-[10px] font-semibold text-blue-50">Komika | Standupindo Serang</p>
+              <p className="mt-0.5 text-[10px] font-semibold text-white/85">Komika | Standupindo Pandeglang</p>
             </div>
 
             <div className="mt-3 grid max-w-[72%] grid-cols-2 gap-1.5 sm:max-w-[60%]">
-              <div className="rounded-lg border border-white/30 bg-[#8d2c36]/80 p-1.5">
+              <div className="rounded-lg border border-[#D4A72C]/40 bg-[#292929]/90 p-1.5">
                 <div className="flex items-center justify-between gap-1"><span className="text-[9px] font-bold uppercase tracking-wide text-white">Open Mic</span><Mic className="h-3.5 w-3.5 text-sky-100" /></div>
-                <div className="mt-0.5 flex items-baseline justify-between gap-1"><span className="text-[9px] font-semibold text-blue-50">Total Open Mic</span><strong className="text-base leading-none">{journeyLoadError ? '—' : totalOpenMicCount}</strong></div>
+                <div className="mt-0.5 flex items-baseline justify-between gap-1"><span className="text-[9px] font-semibold text-white/85">Total Open Mic</span><strong className="text-base leading-none">{journeyLoadError ? '—' : totalOpenMicCount}</strong></div>
                 <div className="mt-1 grid grid-cols-2 gap-x-1 text-[9px] font-semibold leading-tight text-white"><span>Internal <strong>{journeyLoadError ? '—' : attendedOpenMicCount}</strong></span><span>Eksternal <strong>{journeyLoadError ? '—' : externalOpenMicCount}</strong></span></div>
               </div>
-              <div className="rounded-lg border border-white/30 bg-[#8d2c36]/80 p-1.5">
+              <div className="rounded-lg border border-[#D4A72C]/40 bg-[#292929]/90 p-1.5">
                 <div className="flex items-center justify-between gap-1"><span className="text-[9px] font-bold uppercase tracking-wide text-white">MC</span><Crown className="h-3.5 w-3.5 text-amber-200" /></div>
-                <div className="mt-0.5 flex items-baseline justify-between gap-1"><span className="text-[9px] font-semibold text-blue-50">Total MC</span><strong className="text-base leading-none">{journeyLoadError ? '—' : totalMcCount}</strong></div>
+                <div className="mt-0.5 flex items-baseline justify-between gap-1"><span className="text-[9px] font-semibold text-white/85">Total MC</span><strong className="text-base leading-none">{journeyLoadError ? '—' : totalMcCount}</strong></div>
                 <div className="mt-1 grid grid-cols-2 gap-x-1 text-[9px] font-semibold leading-tight text-white"><span>Internal <strong>{journeyLoadError ? '—' : internalMcCount}</strong></span><span>Eksternal <strong>{journeyLoadError ? '—' : externalMcCount}</strong></span></div>
               </div>
             </div>
 
-            <div className="mt-1.5 max-w-[72%] rounded-lg border border-white/30 bg-[#8d2c36]/80 p-1.5 sm:max-w-[60%]">
+            <div className="mt-1.5 max-w-[72%] rounded-lg border border-[#D4A72C]/40 bg-[#292929]/90 p-1.5 sm:max-w-[60%]">
               <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-white">Perjalanan Panggung</p>
               <div className="grid grid-cols-3 gap-1">
                 {[
@@ -158,13 +161,13 @@ export function MemberDashboardPage({ router }: { router: Router }) {
                   { label: 'Eksternal', value: stageExperienceCount },
                 ].map(({ label, value }) => (
                   <div key={label} className="min-w-0 border-l border-white/20 pl-1.5 first:border-0 first:pl-0">
-                    <span className="block min-h-[20px] text-[9px] font-semibold leading-tight text-blue-50">{label}</span>
+                    <span className="block min-h-[20px] text-[9px] font-semibold leading-tight text-white/85">{label}</span>
                     <strong className="block text-base leading-none">{journeyLoadError ? '—' : value}</strong>
                   </div>
                 ))}
               </div>
             </div>
-            <p className="mt-1.5 flex items-center gap-1 text-[9px] font-medium text-blue-50"><Crown className="h-3 w-3 shrink-0 text-amber-200" />PANGGUNG BERTAMBAH, KOMIKA BERTUMBUH</p>
+            <p className="mt-1.5 flex items-center gap-1 text-[9px] font-medium text-white/85"><Crown className="h-3 w-3 shrink-0 text-amber-200" />PANGGUNG BERTAMBAH, KOMIKA BERTUMBUH</p>
           </div>
         </section>
 
@@ -172,21 +175,21 @@ export function MemberDashboardPage({ router }: { router: Router }) {
           <h2 id="member-main-menu-title" className="mb-1.5 text-sm font-extrabold text-slate-900">Menu Utama</h2>
           <div className="grid grid-cols-3 gap-2">
             {MAIN_MENU.map(({ label, to, icon: Icon }) => (
-              <button key={to} type="button" onClick={() => router.navigate(to)} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-blue-100 bg-white px-1.5 py-2 text-center text-slate-800 shadow-[0_4px_10px_rgba(235,37,57,0.07)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50/50 hover:shadow-[0_8px_16px_rgba(235,37,57,0.13)] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-[0_3px_8px_rgba(235,37,57,0.28)] ring-2 ring-blue-100 transition duration-200 group-hover:scale-105 group-hover:ring-blue-200"><Icon className="h-5 w-5" /></span>
-                <span className="max-w-full text-[10px] font-bold leading-tight transition-colors group-hover:text-blue-800 sm:text-[11px]">{label}</span>
+              <button key={to} type="button" onClick={() => router.navigate(to)} className="group flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-2 text-center text-slate-800 shadow-[0_4px_10px_rgba(24,24,27,0.07)] transition duration-200 hover:-translate-y-0.5 hover:border-[#D4A72C] hover:bg-[#FFFBEB] hover:shadow-[0_8px_16px_rgba(24,24,27,0.13)] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A72C]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#18181B] to-[#3F3F46] text-[#FDE68A] shadow-[0_3px_8px_rgba(24,24,27,0.28)] ring-2 ring-[#D4A72C]/30 transition duration-200 group-hover:scale-105 group-hover:ring-[#D4A72C]/60"><Icon className="h-5 w-5" /></span>
+                <span className="max-w-full text-[10px] font-bold leading-tight transition-colors group-hover:text-[#614405] sm:text-[11px]">{label}</span>
               </button>
             ))}
           </div>
         </section>
 
-        <button type="button" onClick={() => router.navigate('/member/komika-recap')} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-left shadow-[0_4px_12px_rgba(235,37,57,0.07)] transition hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"><Receipt className="h-5 w-5" /></span>
+        <button type="button" onClick={() => router.navigate('/member/komika-recap')} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left shadow-[0_4px_12px_rgba(24,24,27,0.07)] transition hover:border-[#D4A72C] hover:bg-[#FFFBEB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A72C]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#18181B] text-[#FDE68A]"><Receipt className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-900">Komika Recap</span><span className="block text-[11px] font-medium text-slate-500">My Year on Stage</span></span>
-          <ArrowRight className="h-4 w-4 shrink-0 text-blue-700" />
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#8A6413]" />
         </button>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-[0_5px_16px_rgba(42,15,18,0.06)]">
+        <section className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-[0_5px_16px_rgba(0,0,0,0.06)]">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="text-base font-extrabold text-slate-900">Open Mic Terdekat</h2>
             <button type="button" onClick={() => router.navigate('/member/open-mic')} className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-blue-700">Lihat semua <ArrowRight className="h-3 w-3" /></button>
@@ -196,14 +199,14 @@ export function MemberDashboardPage({ router }: { router: Router }) {
           ) : upcomingMic ? (
             <div className="grid min-h-[84px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-1.5">
               <button type="button" onClick={() => router.navigate(`/member/open-mic/${upcomingMic.slug}`)} className="grid min-w-0 grid-cols-[88px_minmax(0,1fr)] items-center gap-2 text-left">
-                {upcomingMic.poster ? <img src={upcomingMic.poster} alt="" className="h-[78px] w-[88px] rounded-md object-cover" /> : <span className="flex h-[78px] w-[88px] items-center justify-center rounded-md bg-[#550911] text-white"><Mic className="h-6 w-6" /></span>}
+                {upcomingMic.poster ? <img src={upcomingMic.poster} alt="" className="h-[78px] w-[88px] rounded-md object-cover" /> : <span className="flex h-[78px] w-[88px] items-center justify-center rounded-md bg-zinc-950 text-white"><Mic className="h-6 w-6" /></span>}
                 <span className="min-w-0">
                   <span className="block truncate text-base font-extrabold leading-tight text-slate-900">Open Mic #{openMicNumbers.get(upcomingMic.id) ?? '—'} · {upcomingMic.title}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium leading-tight text-slate-600"><span className="inline-flex items-center gap-0.5"><CalendarDays className="h-3.5 w-3.5 text-blue-600" />{formatDate(upcomingMic.date)}</span>{upcomingMic.time && <span className="inline-flex items-center gap-0.5"><Clock3 className="h-3.5 w-3.5 text-blue-600" />{upcomingMic.time}</span>}<span className="inline-flex min-w-0 items-center gap-0.5"><MapPin className="h-3.5 w-3.5 shrink-0 text-blue-600" /><span className="truncate">{upcomingMic.venue || upcomingMic.location || 'Lokasi menyusul'}</span></span></span>
                 </span>
               </button>
               {upcomingMic.registration_status === 'open' ? (
-                <button type="button" onClick={() => router.navigate(`/member/open-mic/${upcomingMic.slug}/daftar`)} className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg bg-blue-700 px-2.5 text-[11px] font-extrabold text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">Daftar <ArrowRight className="h-3 w-3" /></button>
+                <button type="button" onClick={() => router.navigate(`/member/open-mic/${upcomingMic.slug}/daftar`)} className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[#18181B] px-2.5 text-[11px] font-extrabold text-white transition hover:bg-[#292929] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A72C] focus-visible:ring-offset-2">Daftar <ArrowRight className="h-3 w-3" /></button>
               ) : (
                 <span className="rounded-lg bg-slate-200 px-2 py-2 text-[10px] font-bold text-slate-500">Ditutup</span>
               )}

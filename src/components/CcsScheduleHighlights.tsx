@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { ArrowRight, CalendarDays, Clock3, ExternalLink, Info, MapPin, Send } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useSiteSettings } from '@/lib/useSiteSettings';
@@ -27,7 +27,7 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
 
       if (!active) return;
       if (error) {
-        console.error('Jadwal Serang Sharing gagal dimuat.', error);
+        console.error('Jadwal Mortal Combud gagal dimuat.', error);
       } else {
         setSchedules(((data ?? []) as CcsSchedule[]).filter((schedule) => isUpcomingCcsSchedule(schedule)).slice(0, 3));
       }
@@ -58,7 +58,7 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
         const blob = await response.blob();
         if (!blob.type.startsWith('image/')) throw new Error('Poster response is not an image');
         const extension = blob.type.split('/')[1]?.split('+')[0] || 'jpg';
-        return [schedule.id, new File([blob], `serang-sharing-poster.${extension}`, { type: blob.type })] as const;
+        return [schedule.id, new File([blob], `pandeglang-sharing-poster.${extension}`, { type: blob.type })] as const;
       } catch (error) {
         console.error(`Poster ${schedule.title} gagal disiapkan untuk dibagikan.`, error);
         return null;
@@ -76,13 +76,13 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
   if (!loaded || schedules.length === 0) return null;
 
   return (
-    <section className={compact ? 'rounded-xl border border-slate-200 bg-white p-3.5 shadow-[0_5px_16px_rgba(42,15,18,0.06)]' : 'w-full'}>
+    <section className={compact ? 'rounded-xl border border-slate-200 bg-white p-3.5 shadow-[0_5px_16px_rgba(0,0,0,0.06)]' : 'w-full'}>
       {compact ? (
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold uppercase text-slate-900">SERANG SHARING</h2>
+            <h2 className="text-base font-extrabold uppercase text-slate-900">JADWAL MORTAL COMBUD</h2>
           </div>
-          <span className="shrink-0 rounded-full bg-blue-100 px-2 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-blue-800">SERANG</span>
+          <span className="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[9px] font-extrabold uppercase tracking-[0.12em] text-amber-900">COMBUD</span>
         </div>
       ) : null}
       <div className={compact ? 'grid gap-2' : 'grid gap-4'}>
@@ -110,37 +110,37 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
           const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareTextWithPoster)}`;
           if (compact) {
             return (
-              <button key={schedule.id} type="button" onClick={() => setMapsSchedule(schedule)} aria-label={`Lihat lokasi ${schedule.title} di Maps`} className="grid min-h-[84px] w-full grid-cols-[88px_minmax(0,1fr)_16px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-left transition hover:border-blue-200 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <button key={schedule.id} type="button" onClick={() => setMapsSchedule(schedule)} aria-label={`Lihat lokasi ${schedule.title} di Maps`} className="grid min-h-[84px] w-full grid-cols-[88px_minmax(0,1fr)_16px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-left transition hover:border-amber-300 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
                 {schedule.poster_url ? (
                   <span className="h-[78px] w-[88px] overflow-hidden rounded-md bg-white">
                     <img src={schedule.poster_url} alt={`Poster ${schedule.title}`} width={800} height={1000} loading="lazy" className="h-full w-full object-cover" />
                   </span>
                 ) : (
-                  <div className="flex h-[78px] w-[88px] shrink-0 items-center justify-center rounded-md bg-[#550911] text-[10px] font-extrabold text-white">SERANG</div>
+                  <div className="flex h-[78px] w-[88px] shrink-0 items-center justify-center rounded-md bg-[#000000] text-[10px] font-extrabold text-white">COMBUD</div>
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-base font-extrabold leading-tight text-slate-900">{schedule.title}</p>
-                  <p className="mt-1 text-xs font-bold text-blue-700">{getCcsRecurrenceLabel(schedule)}</p>
+                  <p className="mt-1 text-xs font-bold text-amber-800">{getCcsRecurrenceLabel(schedule)}</p>
                   <div className="mt-1 space-y-0.5 text-[11px] font-medium leading-tight text-slate-600">
-                    <p className="flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-blue-600" />{formatCcsDate(getCcsOccurrenceDate(schedule))}{time && <><span className="text-slate-400">·</span><Clock3 className="h-3.5 w-3.5 shrink-0 text-blue-600" />{time}</>}</p>
-                    {schedule.venue && <p className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0 text-blue-600" /><span className="truncate">{schedule.venue}</span></p>}
+                    <p className="flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-amber-700" />{formatCcsDate(getCcsOccurrenceDate(schedule))}{time && <><span className="text-slate-400">·</span><Clock3 className="h-3.5 w-3.5 shrink-0 text-amber-700" />{time}</>}</p>
+                    {schedule.venue && <p className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0 text-amber-700" /><span className="truncate">{schedule.venue}</span></p>}
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 text-blue-600" />
+                <ArrowRight className="h-4 w-4 text-amber-700" />
               </button>
             );
           }
           return (
             <div key={schedule.id} className="group/ccs relative isolate min-w-0 px-1 pb-1">
-              <span aria-hidden="true" className="pointer-events-none absolute inset-1 translate-x-2 translate-y-2 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-600 to-blue-900 shadow-[0_10px_20px_rgba(216,29,48,0.3)] transition-transform duration-300 group-hover/ccs:translate-x-2.5 group-hover/ccs:translate-y-2.5" />
-              <article className="relative z-10 overflow-hidden rounded-2xl bg-white shadow-[0_14px_30px_rgba(68,11,17,0.2)]">
-              <div className="relative flex min-w-0 items-center justify-between gap-3 bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 px-4 py-3.5 text-white sm:px-5 lg:justify-center lg:px-10 lg:py-5">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-1 translate-x-2 translate-y-2 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 shadow-[0_10px_20px_rgba(24,24,27,0.3)] transition-transform duration-300 group-hover/ccs:translate-x-2.5 group-hover/ccs:translate-y-2.5" />
+              <article className="relative z-10 overflow-hidden rounded-2xl bg-white shadow-[0_14px_30px_rgba(0,0,0,0.2)]">
+              <div className="relative flex min-w-0 items-center justify-between gap-3 bg-gradient-to-br from-[#000000] via-[#09090B] to-[#18181B] px-4 py-3.5 text-white sm:px-5 lg:justify-center lg:px-10 lg:py-5">
                 <div className="min-w-0 lg:text-center">
-                  <p className="max-w-full truncate text-[9px] font-extrabold uppercase tracking-[0.16em] text-blue-200 sm:text-[10px]">{settings.site_name}</p>
-                  <h2 className="mt-0.5 break-words text-xs font-black leading-snug sm:text-sm lg:text-2xl lg:tracking-normal">SERANG SHARING</h2>
+                  <p className="max-w-full truncate text-[9px] font-extrabold uppercase tracking-[0.16em] text-amber-300 sm:text-[10px]">{settings.site_name}</p>
+                  <h2 className="mt-0.5 break-words text-xs font-black leading-snug sm:text-sm lg:text-2xl lg:tracking-normal">JADWAL MORTAL COMBUD</h2>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 lg:absolute lg:right-6">
-                  <span className="rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white sm:px-3 sm:text-[10px]">SERANG</span>
+                  <span className="rounded-full border border-white/25 bg-white/15 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-white sm:px-3 sm:text-[10px]">COMBUD</span>
                   <a
                     href={whatsappShareUrl}
                     target="_blank"
@@ -161,12 +161,12 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
                       if (canSharePoster && posterFile) shareData.files = [posterFile];
                       void navigator.share(shareData).catch((error: unknown) => {
                         if (error instanceof DOMException && error.name === 'AbortError') return;
-                        console.error('Gagal membagikan jadwal Serang Sharing.', error);
+                        console.error('Gagal membagikan jadwal Mortal Combud.', error);
                       });
                     }}
                     aria-label={`Bagikan ${schedule.title}`}
                     title={`Bagikan ${schedule.title}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center text-white transition hover:scale-105 hover:text-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center text-white transition hover:scale-105 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
                   >
                     <Send aria-hidden="true" className="h-4 w-4" />
                   </a>
@@ -179,55 +179,55 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
                 </div>
               )}
               <div className="space-y-2.5 bg-white p-3.5 sm:p-4 lg:flex lg:flex-col lg:justify-center lg:space-y-4 lg:px-6 lg:py-8 xl:px-8">
-                <div className="relative flex items-start gap-2 overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50/90 via-white to-slate-50 px-3 py-2.5 shadow-[0_3px_10px_rgba(68,11,17,0.04)]">
-                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-500 to-blue-800" />
+                <div className="relative flex items-start gap-2 overflow-hidden rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50/90 via-white to-slate-50 px-3 py-2.5 shadow-[0_3px_10px_rgba(0,0,0,0.04)]">
+                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-amber-400 to-amber-700" />
                   <div className="min-w-0 flex-1 pl-1">
                     <h3 className="text-base font-black leading-snug text-slate-950">{schedule.title}</h3>
-                    <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-blue-800 ring-1 ring-blue-100">
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+                    <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-amber-900 ring-1 ring-amber-100">
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-600" />
                       {getCcsRecurrenceLabel(schedule)}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowCcsInfo(true)}
-                    aria-label="Informasi kegiatan Serang Sharing"
-                    className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-blue-700 transition hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    aria-label="Informasi kegiatan Jadwal Mortal Combud"
+                    className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                   >
                     <Info className="h-[18px] w-[18px]" />
                   </button>
                 </div>
-                <div className={`grid ${time ? 'grid-cols-2' : 'grid-cols-1'} divide-x divide-blue-200 rounded-xl border border-blue-100 bg-blue-50/80`}>
+                <div className={`grid ${time ? 'grid-cols-2' : 'grid-cols-1'} divide-x divide-amber-200 rounded-xl border border-amber-100 bg-amber-50/80`}>
                   <div className="flex min-w-0 items-center gap-2 px-2.5 py-2 sm:px-3">
-                    <CalendarDays className="h-4 w-4 shrink-0 text-blue-700" />
+                    <CalendarDays className="h-4 w-4 shrink-0 text-amber-800" />
                     <span className="min-w-0">
                       <span className="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Tanggal</span>
-                      <span className="block text-xs font-extrabold leading-snug text-[#440b11] sm:text-sm">{formatCcsDate(getCcsOccurrenceDate(schedule))}</span>
+                      <span className="block text-xs font-extrabold leading-snug text-[#111111] sm:text-sm">{formatCcsDate(getCcsOccurrenceDate(schedule))}</span>
                     </span>
                   </div>
                   {time && (
                     <div className="flex min-w-0 items-center gap-2 px-2.5 py-2 sm:px-3">
-                      <Clock3 className="h-4 w-4 shrink-0 text-blue-700" />
+                      <Clock3 className="h-4 w-4 shrink-0 text-amber-800" />
                       <span className="min-w-0">
                         <span className="block text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-500">Waktu</span>
-                        <span className="block text-xs font-extrabold leading-snug text-[#440b11] sm:text-sm">{time}</span>
+                        <span className="block text-xs font-extrabold leading-snug text-[#111111] sm:text-sm">{time}</span>
                       </span>
                     </div>
                   )}
                 </div>
                 {schedule.venue && (
                   mapsUrl ? (
-                    <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="group/location flex min-h-11 max-w-full items-center gap-2.5 rounded-xl bg-blue-700 px-3 py-2 text-white shadow-[0_5px_14px_rgba(216,29,48,0.2)] transition hover:-translate-y-0.5 hover:bg-blue-800 hover:shadow-[0_8px_18px_rgba(216,29,48,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+                    <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="group/location flex min-h-11 max-w-full items-center gap-2.5 rounded-xl bg-zinc-950 px-3 py-2 text-white shadow-[0_5px_14px_rgba(24,24,27,0.2)] transition hover:-translate-y-0.5 hover:bg-zinc-800 hover:shadow-[0_8px_18px_rgba(24,24,27,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15"><MapPin className="h-4 w-4" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-extrabold leading-tight">{schedule.venue}</span>
-                        <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-slate-950">Buka lokasi di Maps</span>
+                        <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-white/70">Buka lokasi di Maps</span>
                       </span>
                       <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover/location:translate-x-0.5" />
                     </a>
                   ) : (
                     <p className="flex items-start gap-2 text-sm font-bold text-slate-800">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                       <span>{schedule.venue}</span>
                     </p>
                   )
@@ -243,12 +243,12 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
         <Modal
           open
           onClose={() => setShowCcsInfo(false)}
-          title="Apa Saja yang Dilakukan dalam Serang Sharing?"
-          titleEyebrow="Tentang Serang Sharing"
+          title="Apa Saja yang Dilakukan dalam Jadwal Mortal Combud?"
+          titleEyebrow="Tentang Jadwal Mortal Combud"
           size="lg"
-          headerClassName="!bg-gradient-to-br !from-blue-700 !via-blue-800 !to-blue-900 !px-4 !pb-3 !pt-3 sm:!px-6 sm:!pb-4 sm:!pt-4"
+          headerClassName="!bg-gradient-to-br !from-[#000000] !via-[#09090B] !to-[#18181B] !px-4 !pb-3 !pt-3 sm:!px-6 sm:!pb-4 sm:!pt-4"
           titleClassName="!text-lg !font-black !text-white sm:!text-xl"
-          titleEyebrowClassName="!mb-1 !text-blue-200"
+          titleEyebrowClassName="!mb-1 !text-amber-300"
           closeButtonClassName="!bg-white/15 !text-white hover:!bg-white/25 hover:!text-white"
           panelClassName="!max-w-xl"
         >
@@ -261,9 +261,9 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
               ['Evaluasi Bersama', 'Saling memberi kritik dan saran yang membangun.'],
               ['Comedy Buddy (Combud)', 'Partner komedi untuk bertukar ide, latihan, mengembangkan materi, dan saling mendukung.'],
             ].map(([title, description], index) => (
-              <div key={title} className="rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2">
+              <div key={title} className="rounded-lg border border-amber-100 bg-amber-50/60 px-3 py-2">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-700 text-[10px] font-extrabold text-white">{index + 1}</span>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-[10px] font-extrabold text-white">{index + 1}</span>
                   <div className="min-w-0">
                     <h4 className="text-xs font-extrabold leading-snug text-slate-900 sm:text-sm">{title}</h4>
                     <p className="mt-0.5 text-[10px] font-medium leading-snug text-slate-600 sm:text-xs">{description}</p>
@@ -275,24 +275,24 @@ export function CcsScheduleHighlights({ compact = false }: { compact?: boolean }
         </Modal>
       )}
       {mapsSchedule && (
-        <Modal open onClose={() => setMapsSchedule(null)} title="Lokasi Serang Sharing" titleEyebrow="Jadwal Serang Sharing" size="sm" panelClassName="!rounded-2xl !border-slate-200">
+        <Modal open onClose={() => setMapsSchedule(null)} title="Lokasi Jadwal Mortal Combud" titleEyebrow="Jadwal Mortal Combud" size="sm" panelClassName="!rounded-2xl !border-slate-200">
           <div className="space-y-4">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700"><MapPin className="h-5 w-5" /></span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800"><MapPin className="h-5 w-5" /></span>
                 <div className="min-w-0 pt-0.5">
                   <h4 className="text-sm font-extrabold leading-tight text-slate-900">{mapsSchedule.venue || 'Tempat belum ditentukan'}</h4>
                   <p className="mt-1 text-xs font-medium text-slate-500">{mapsSchedule.title}</p>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3 text-xs font-semibold text-slate-600">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-2 py-1"><CalendarDays className="h-3.5 w-3.5 text-blue-600" />{formatCcsDate(getCcsOccurrenceDate(mapsSchedule))}</span>
-                {mapsSchedule.start_time && <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-2 py-1"><Clock3 className="h-3.5 w-3.5 text-blue-600" />{formatCcsTime(mapsSchedule.start_time)}</span>}
-                <span className="inline-flex items-center rounded-md bg-white px-2 py-1 text-blue-700">{getCcsRecurrenceLabel(mapsSchedule)}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-2 py-1"><CalendarDays className="h-3.5 w-3.5 text-amber-700" />{formatCcsDate(getCcsOccurrenceDate(mapsSchedule))}</span>
+                {mapsSchedule.start_time && <span className="inline-flex items-center gap-1.5 rounded-md bg-white px-2 py-1"><Clock3 className="h-3.5 w-3.5 text-amber-700" />{formatCcsTime(mapsSchedule.start_time)}</span>}
+                <span className="inline-flex items-center rounded-md bg-white px-2 py-1 text-amber-900">{getCcsRecurrenceLabel(mapsSchedule)}</span>
               </div>
             </div>
             {getCcsMapsUrl(mapsSchedule) ? (
-              <a href={getCcsMapsUrl(mapsSchedule)!} target="_blank" rel="noopener noreferrer" onClick={() => setMapsSchedule(null)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+              <a href={getCcsMapsUrl(mapsSchedule)!} target="_blank" rel="noopener noreferrer" onClick={() => setMapsSchedule(null)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2">
                 Buka lokasi di Google Maps <ExternalLink className="h-4 w-4" />
               </a>
             ) : (

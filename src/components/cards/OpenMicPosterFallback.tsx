@@ -9,7 +9,7 @@ export function OpenMicPosterFallback({ compact = false }: { compact?: boolean }
       </span>
       <span className={`relative mt-0.5 max-w-full font-black uppercase leading-tight tracking-[0.08em] text-white ${compact ? 'text-[7px]' : 'text-sm sm:text-base'}`}>
         <span className="block">OPEN MIC RUTIN</span>
-        <span className="block">STANDUPINDO SERANG</span>
+        <span className="block">STANDUPINDO PANDEGLANG</span>
       </span>
       <span aria-hidden="true" className={`relative rounded-full bg-amber-300/80 ${compact ? 'my-1 h-0.5 w-5' : 'my-3 h-0.5 w-12'}`} />
     </span>

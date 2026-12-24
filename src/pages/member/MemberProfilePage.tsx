@@ -307,7 +307,7 @@ export function MemberProfilePage({ router }: { router: Router }) {
           />}
 
           {editingProfile ? (
-            <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_10px_28px_rgba(42,15,18,0.04)] sm:p-5">
+            <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_10px_28px_rgba(0,0,0,0.04)] sm:p-5">
               <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -372,7 +372,7 @@ export function MemberProfilePage({ router }: { router: Router }) {
               </div>
             </div>
           ) : (
-            <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_10px_28px_rgba(42,15,18,0.04)] sm:p-5">
+            <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_10px_28px_rgba(0,0,0,0.04)] sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-700">Informasi akun</p><h3 className="mt-1 text-lg font-extrabold text-slate-950">Detail Profil</h3></div>
                 <UserRound className="h-5 w-5 text-slate-300" />

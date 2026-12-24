@@ -1,19 +1,16 @@
-const CACHE_NAME = 'standupindo-serang-shell-v18';
+const CACHE_NAME = 'standupindo-pandeglang-shell-v19';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/manifest.webmanifest?v=13',
-  '/manifest.public.webmanifest?v=13',
-  '/manifest.admin.webmanifest?v=13',
-  '/manifest.member.webmanifest?v=13',
-  '/assets/images/favicon.png?v=6',
-  '/assets/images/pwa-public-192.png?v=13',
-  '/assets/images/pwa-public-512.png?v=13',
-  '/assets/images/pwa-admin-192.png?v=13',
-  '/assets/images/pwa-admin-512.png?v=13',
-  '/assets/images/pwa-member-192.png?v=13',
-  '/assets/images/pwa-member-512.png?v=13',
-  '/assets/images/open-mic-empty-performer-comedian.png',
+  '/manifest.webmanifest?v=14',
+  '/manifest.public.webmanifest?v=14',
+  '/manifest.admin.webmanifest?v=14',
+  '/manifest.member.webmanifest?v=14',
+  '/assets/images/favicon.png?v=7',
+  '/assets/images/pwa-publik.png?v=14',
+  '/assets/images/pwa-admin.png?v=14',
+  '/assets/images/pwa-member.png?v=14',
+  '/assets/images/Standupindo%20Pandeglang%20Logo.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -41,7 +38,7 @@ self.addEventListener('push', (event) => {
     payload = { body: event.data?.text() ?? '' };
   }
 
-  const title = typeof payload.title === 'string' ? payload.title : 'Standupindo Serang';
+  const title = typeof payload.title === 'string' ? payload.title : 'Standupindo Pandeglang';
   let image;
   if (typeof payload.image === 'string' && payload.image.trim()) {
     try {
@@ -53,8 +50,8 @@ self.addEventListener('push', (event) => {
   }
   const options = {
     body: typeof payload.body === 'string' ? payload.body : 'Ada informasi baru untuk kamu.',
-    icon: '/assets/images/favicon.png?v=6',
-    badge: '/assets/images/favicon.png?v=6',
+    icon: '/assets/images/favicon.png?v=7',
+    badge: '/assets/images/favicon.png?v=7',
     silent: false,
     tag: typeof payload.tag === 'string' ? payload.tag : undefined,
     data: { url: typeof payload.url === 'string' ? payload.url : '/' },

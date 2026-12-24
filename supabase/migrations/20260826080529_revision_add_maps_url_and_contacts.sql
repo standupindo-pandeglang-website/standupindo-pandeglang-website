@@ -5,8 +5,8 @@
 1. Adds `maps_url` text column to `open_mics` and `events` tables for clickable
    location links (Google Maps / native Maps app). Nullable — old rows simply
    have no map link until an admin fills it in.
-2. Sets the confirmed public social links for Standupindo Serang. WhatsApp
-   remains blank until the community confirms its contact number.
+2. Leaves community social links and WhatsApp blank until Pandeglang confirms
+   the official contact information.
 
 ## Security
 - No RLS / policy changes. Existing policies cover the new nullable column
@@ -23,8 +23,8 @@ ALTER TABLE events
 UPDATE site_settings
 SET
   whatsapp_admin = '',
-  instagram_url = 'https://www.instagram.com/standupindo_srg/',
-  tiktok_url = 'https://www.tiktok.com/@standupindo_serang',
-  youtube_url = 'https://www.youtube.com/@standupindoserang',
-  address = 'Kota Serang, Banten'
+  instagram_url = '',
+  tiktok_url = '',
+  youtube_url = '',
+  address = 'Kabupaten Pandeglang, Banten'
 WHERE id = 1;

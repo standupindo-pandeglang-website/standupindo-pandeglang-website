@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS public.ccs_schedules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  title text NOT NULL DEFAULT 'Standupindo Serang Comedy Sharing (CCS)'
+  title text NOT NULL DEFAULT 'Jadwal Mortal Combud'
     CHECK (length(trim(title)) BETWEEN 1 AND 160),
   event_date date NOT NULL,
   start_time time without time zone NOT NULL,

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, Download, History, KeyRound, LogOut, Maximize2, MessageCircle, Ticket, X, XCircle } from 'lucide-react';
 import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react';
 import type { Router } from '@/lib/router';
 import { AnimatedBottomNav } from '@/components/nav/AnimatedBottomNav';
+import { SiteBrand } from '@/components/SiteBrand';
+import { Modal } from '@/components/ui/Modal';
 import { supabase } from '@/lib/supabase';
 import { TicketPagination } from '@/components/TicketPagination';
 import { useSiteSettings } from '@/lib/useSiteSettings';
@@ -88,6 +90,7 @@ export function TicketAccessPage({ router }: { router: Router }) {
   const [whatsapp, setWhatsapp] = useState('');
   const [accessCode, setAccessCode] = useState('');
   const [session, setSession] = useState<TicketSessionData | null>(null);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [ticketTab, setTicketTab] = useState<'tickets' | 'events' | 'history'>('tickets');
   const [history, setHistory] = useState<GuestOrderHistory[] | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -303,48 +306,46 @@ export function TicketAccessPage({ router }: { router: Router }) {
 
   return (
     <div className="animate-fade-in" onPointerDown={() => void touchSession()} onKeyDown={() => void touchSession()} onTouchStart={() => void touchSession()}>
-      {session && <header className="sticky top-0 z-30 border-b border-blue-900/40 bg-gradient-to-r from-blue-800 via-blue-700 to-blue-600 text-white shadow-[0_4px_18px_rgba(42,15,18,0.18)]">
-        <div className="container-app flex min-h-16 items-center justify-between gap-3 py-2.5 sm:min-h-[4.5rem]">
-          <img src={settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png'} alt="" className="h-10 w-10 shrink-0 rounded-xl border border-white/40 bg-white p-1 object-contain shadow-sm" />
-          <div className="mr-auto min-w-0 pl-3 leading-tight">
-            <p className="truncate text-sm font-black tracking-wide sm:text-base">STANDUPINDO</p>
-            <p className="text-xs font-extrabold tracking-[0.12em] text-amber-200 sm:text-sm">SERANG</p>
+      {session && <header className="relative sticky top-0 z-30 overflow-hidden border-b border-black bg-[#000000] text-white shadow-[0_4px_20px_rgba(0,0,0,0.3)] before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-gradient-to-r before:from-yellow-400 before:via-white before:to-yellow-400">
+        <div className="container-app flex h-16 items-center justify-between md:h-[4.5rem]">
+          <div className="group flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <SiteBrand settings={settings} />
           </div>
-          <button type="button" onClick={() => void logout()} aria-label="Keluar dari Tiket Saya" title="Keluar" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-200/70 bg-white text-red-600 shadow-sm transition hover:bg-red-50 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 focus-visible:ring-offset-blue-700">
+          <button type="button" onClick={() => setConfirmLogout(true)} aria-label="Keluar dari Tiket Saya" title="Keluar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
             <LogOut className="h-5 w-5" />
           </button>
         </div>
       </header>}
       <div className={`container-app ${session ? 'bg-slate-200 py-5 pb-safe-nav sm:pt-7 md:pb-7' : 'min-h-screen w-full max-w-none px-0 py-0'}`}>
-        {!session ? <div className="public-page-background public-page-background-dark relative isolate flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#4b060d] px-4 py-8 sm:px-6 sm:py-12">
+        {!session ? <div className="public-page-background public-page-background-dark relative isolate flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#09090B] px-4 py-8 sm:px-6 sm:py-12">
           <div className="relative z-10 flex w-full flex-col items-center">
-            <span className="ticket-access-logo mb-6 h-[4.5rem] w-[4.5rem] rounded-xl shadow-[0_0_28px_rgba(250,96,111,0.4)] sm:mb-7">
-              <img src={settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png'} alt={settings.site_name} className="relative z-0 h-full w-full rounded-xl bg-white p-1 object-contain shadow-lg" />
+            <span className="ticket-access-logo mb-6 h-[4.5rem] w-[4.5rem] rounded-xl shadow-[0_0_28px_rgba(212,167,44,0.4)] sm:mb-7">
+              <img src={settings.logo_url ?? '/assets/images/Standupindo%20Pandeglang%20Logo.png'} alt={settings.site_name} className="relative z-0 h-full w-full rounded-xl bg-white p-1 object-contain shadow-lg" />
             </span>
-            <section className="relative w-full max-w-[580px] overflow-hidden rounded-[22px] bg-gradient-to-br from-white via-[#fff8f9] to-[#ffedef] px-6 py-7 shadow-[0_24px_60px_rgba(28,0,3,0.35)] sm:rounded-[24px] sm:px-11 sm:py-11">
+            <section className="relative w-full max-w-[580px] overflow-hidden rounded-[22px] bg-gradient-to-br from-white via-[#FAFAFA] to-[#ffedef] px-6 py-7 shadow-[0_24px_60px_rgba(28,0,3,0.35)] sm:rounded-[24px] sm:px-11 sm:py-11">
               <div aria-hidden="true" className="pointer-events-none absolute -left-1 top-0 h-[68px] w-[68px] bg-gradient-to-br from-blue-500 to-blue-400 [clip-path:polygon(0_0,100%_0,0_100%)]" />
               <div aria-hidden="true" className="pointer-events-none absolute -bottom-1 -right-1 h-[68px] w-[68px] bg-gradient-to-tl from-blue-600 to-blue-400 [clip-path:polygon(100%_0,100%_100%,0_100%)]" />
               <form onSubmit={(event) => { event.preventDefault(); void login(); }} className="relative space-y-6 sm:space-y-7">
                 <div className="text-center">
-                  <h1 className="text-4xl font-black tracking-tight text-[#440b11] sm:text-[52px]">Akses <span className="text-blue-600">Tiket</span></h1>
+                  <h1 className="text-4xl font-black tracking-tight text-[#111111] sm:text-[52px]">Akses <span className="text-blue-600">Tiket</span></h1>
                   <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500 sm:text-base">Masukkan nomor WhatsApp dan kode akses tiketmu.</p>
                 </div>
                 <div>
                   <label htmlFor="ticket-access-whatsapp" className="mb-2 block text-sm font-bold text-slate-600">Nomor WhatsApp</label>
                   <div className="relative">
                     <MessageCircle className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-slate-500" />
-                    <input id="ticket-access-whatsapp" type="tel" inputMode="numeric" autoComplete="tel" required value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} className="min-h-16 w-full rounded-2xl border border-blue-200 bg-white/60 py-4 pl-14 pr-4 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:text-base" placeholder="Contoh: 081234567890" />
+                    <input id="ticket-access-whatsapp" type="tel" inputMode="numeric" autoComplete="tel" required value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} className="min-h-16 w-full rounded-2xl border border-slate-500 bg-white/60 py-4 pl-14 pr-4 text-sm font-medium text-slate-800 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:text-base" placeholder="Contoh: 081234567890" />
                   </div>
                 </div>
                 <div>
                   <label htmlFor="ticket-access-code" className="mb-2 block text-sm font-bold text-slate-600">Kode Akses</label>
                   <div className="relative">
                     <KeyRound className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-slate-500" />
-                    <input id="ticket-access-code" required autoCapitalize="characters" autoComplete="one-time-code" value={accessCode} onChange={(event) => setAccessCode(event.target.value.toUpperCase())} className="min-h-16 w-full rounded-2xl border border-blue-200 bg-white/60 py-4 pl-14 pr-4 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:text-base" placeholder="Contoh: ABCD-1234" />
+                    <input id="ticket-access-code" required autoCapitalize="characters" autoComplete="one-time-code" value={accessCode} onChange={(event) => setAccessCode(event.target.value.toUpperCase())} className="min-h-16 w-full rounded-2xl border border-slate-500 bg-white/60 py-4 pl-14 pr-4 text-sm font-medium text-slate-800 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:text-base" placeholder="Contoh: ABCD-1234" />
                   </div>
                 </div>
                 {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-semibold leading-5 text-red-700">{error}</p>}
-                <button type="submit" disabled={loading} className="group inline-flex min-h-[60px] w-full items-center justify-center gap-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 px-5 py-4 text-base font-extrabold text-white shadow-[0_12px_24px_rgba(235,37,57,0.25)] transition hover:from-blue-700 hover:to-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 sm:text-lg">
+                <button type="submit" disabled={loading} className="group inline-flex min-h-[60px] w-full items-center justify-center gap-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 px-5 py-4 text-base font-extrabold text-white shadow-[0_12px_24px_rgba(24,24,27,0.25)] transition hover:from-blue-700 hover:to-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 sm:text-lg">
                   {loading ? 'Memeriksa tiket...' : <>Lihat Tiket <ArrowRight className="h-6 w-6 transition-transform group-hover:translate-x-1" /></>}
                 </button>
               </form>
@@ -372,7 +373,7 @@ export function TicketAccessPage({ router }: { router: Router }) {
           {session.orders.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Belum ada order lunas dengan Kode Akses ini.</div> : visibleOrders.map((order) => {
             const orderTickets = session.tickets.filter((ticket) => ticket.ticket_order_id === order.id);
             const isExpanded = expandedOrder === order.id;
-            return <section key={order.id} className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-[0_4px_14px_rgba(42,15,18,0.08)]">
+            return <section key={order.id} className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-[0_4px_14px_rgba(0,0,0,0.08)]">
               <button type="button" onClick={() => setExpandedOrder(isExpanded ? null : order.id)} className="flex w-full items-center justify-between gap-3 p-4 text-left sm:p-5"><span className="min-w-0"><span className="block font-mono text-xs font-bold text-blue-700">{order.order_number ?? order.id}</span><span className="mt-1 block truncate font-extrabold text-slate-900">{order.ticket_category} · {order.quantity} tiket</span></span><span className="shrink-0 text-sm font-bold text-slate-500">{isExpanded ? 'Tutup' : 'Lihat tiket'}</span></button>
               {isExpanded && <div className={fullscreenTicketOrder === order.id ? 'fixed inset-x-0 top-16 bottom-[calc(4.625rem+var(--safe-bottom))] z-40 flex flex-col bg-slate-200 sm:top-[4.5rem]' : 'border-t border-slate-100 p-4 sm:p-5'} role="region" aria-label={`Tiket ${order.order_number ?? order.id}`}>
                 <div className={`flex shrink-0 flex-wrap items-center gap-2 ${fullscreenTicketOrder === order.id ? 'border-b border-slate-300 bg-white px-4 py-3 shadow-sm sm:px-6' : 'mb-3'}`}>
@@ -412,7 +413,7 @@ export function TicketAccessPage({ router }: { router: Router }) {
                 }} className={`flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fullscreenTicketOrder === order.id ? 'min-h-0 flex-1' : 'gap-3 pb-2'}`}>
                   {orderTickets.map((ticket) => <article key={ticket.id} className={`flex shrink-0 snap-center flex-col items-center justify-center gap-4 overflow-y-auto text-center ${fullscreenTicketOrder === order.id ? 'h-full w-full px-4 py-5 sm:px-8' : 'min-h-64 w-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:w-[320px]'}`}>
                     <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${ticket.status === 'Sudah Digunakan' ? 'bg-slate-300 text-slate-800' : ticket.status === 'Belum Digunakan' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>{ticket.status}</span>
-                    <div className="flex max-h-full max-w-full items-center justify-center rounded-2xl border border-slate-300 bg-white p-3 shadow-[0_12px_32px_rgba(42,15,18,0.1)] sm:p-5">
+                    <div className="flex max-h-full max-w-full items-center justify-center rounded-2xl border border-slate-300 bg-white p-3 shadow-[0_12px_32px_rgba(0,0,0,0.1)] sm:p-5">
                       {ticket.qr_token && ticket.status === 'Belum Digunakan' ? <QRCodeSVG value={ticket.qr_token} size={Math.max(180, Math.min(360, window.innerWidth * 0.78, (window.innerHeight - 280) * 0.66))} level="M" includeMargin aria-label={`QR tiket ${ticket.sequence_no}`} /> : ticket.status === 'Sudah Digunakan' ? <CheckCircle2 className="h-20 w-20 text-slate-400" /> : ticket.status === 'Event Dibatalkan' ? <XCircle className="h-20 w-20 text-red-500" /> : <Ticket className="h-20 w-20 text-slate-300" />}
                     </div>
                     {ticket.qr_token && <QRCodeCanvas ref={(node) => { ticketQrCanvases.current[ticket.id] = node; }} value={ticket.qr_token} size={640} level="M" includeMargin className="fixed -left-[10000px] top-0 h-[640px] w-[640px]" aria-hidden="true" />}
@@ -445,7 +446,7 @@ export function TicketAccessPage({ router }: { router: Router }) {
           </section>
           {historyLoading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-medium text-slate-500">Memuat riwayat tiket...</div>
             : historyError ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{historyError}</div>
-              : history?.length ? history.map((order) => <article key={order.id} className="rounded-2xl border border-slate-300 bg-white p-4 shadow-[0_4px_14px_rgba(42,15,18,0.08)] sm:p-5">
+              : history?.length ? history.map((order) => <article key={order.id} className="rounded-2xl border border-slate-300 bg-white p-4 shadow-[0_4px_14px_rgba(0,0,0,0.08)] sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-base font-extrabold text-slate-950">{order.event?.title ?? 'Event tidak tersedia'}</p>
@@ -473,7 +474,7 @@ export function TicketAccessPage({ router }: { router: Router }) {
               : purchasedEvents.length ? purchasedEvents.map(({ event, quantity, total, orderCount }) => {
                 const poster = event.poster?.trim() || (event.id === session.event.id ? session.event.poster?.trim() : '');
                 const eventStatus = getEventStatus(event.status, event.date);
-                return <article key={event.id} className="rounded-2xl border border-slate-300 bg-white p-4 shadow-[0_4px_14px_rgba(42,15,18,0.08)] sm:p-5">
+                return <article key={event.id} className="rounded-2xl border border-slate-300 bg-white p-4 shadow-[0_4px_14px_rgba(0,0,0,0.08)] sm:p-5">
                 <div className="flex items-start gap-3">
                   {poster ? <img src={poster} alt={`Poster ${event.title}`} loading="lazy" className="h-20 w-16 shrink-0 rounded-xl border border-slate-200 object-cover sm:h-24 sm:w-[4.5rem]" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><CalendarDays className="h-5 w-5" /></span>}
                   <div className="min-w-0 flex-1">
@@ -505,6 +506,17 @@ export function TicketAccessPage({ router }: { router: Router }) {
           { id: 'history', label: 'RIWAYAT/HISTORI', icon: History, active: ticketTab === 'history', onSelect: () => { setTicketTab('history'); void loadHistory(); } },
         ]}
       />}
+      <Modal open={confirmLogout} onClose={() => setConfirmLogout(false)} title="Keluar dari akses tiket?" size="sm">
+        <div className="space-y-4">
+          <p className="text-sm leading-6 text-slate-600">Yakin ingin keluar? Sesi akses tiket di perangkat ini akan diakhiri.</p>
+          <div className="flex gap-2.5">
+            <button type="button" onClick={() => setConfirmLogout(false)} className="btn-secondary min-h-11 flex-1 !rounded-xl !font-bold !text-sm">Batal</button>
+            <button type="button" onClick={() => { setConfirmLogout(false); void logout(); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-3 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2">
+              <LogOut className="h-4 w-4" /> Ya, Keluar
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

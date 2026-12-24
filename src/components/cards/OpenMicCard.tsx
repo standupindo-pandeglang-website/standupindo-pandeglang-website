@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { ArrowRight, Calendar, Clock, MapPin, Users } from 'lucide-react';
 import type { OpenMic } from '@/lib/types';
 import type { Router } from '@/lib/router';
@@ -43,7 +43,7 @@ export function OpenMicCard({ mic, openMicNumber, confirmedCount, lineup = [], r
             router.navigate(`/open-mic/${mic.slug}`);
           }
         }}
-        className="group flex min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-[0_6px_18px_rgba(42,15,18,0.08)] transition hover:border-blue-400 hover:shadow-[0_10px_24px_rgba(42,15,18,0.12)]"
+        className="group flex min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-[0_6px_18px_rgba(0,0,0,0.08)] transition hover:border-blue-400 hover:shadow-[0_10px_24px_rgba(0,0,0,0.12)]"
         role="button"
         tabIndex={0}
       >
@@ -71,13 +71,13 @@ export function OpenMicCard({ mic, openMicNumber, confirmedCount, lineup = [], r
             <div className="flex shrink-0 gap-1.5">
               <button onClick={() => router.navigate(`/open-mic/${mic.slug}`)} className="inline-flex !min-h-9 items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 !px-2.5 !py-1.5 text-[10px] font-extrabold text-blue-800 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1">Detail <ArrowRight className="h-3 w-3" /></button>
               {currentStatus === 'upcoming' && !closed && !isFull && (
-                <button onClick={() => router.navigate(`/open-mic/${mic.slug}/daftar`)} className="inline-flex !min-h-9 items-center justify-center gap-1 rounded-lg bg-gradient-to-r from-yellow-300 to-amber-400 !px-2.5 !py-1.5 text-[10px] font-extrabold text-[#3D161C] shadow-[0_4px_10px_rgba(235,37,57,0.3)] transition hover:-translate-y-0.5 hover:from-yellow-400 hover:to-amber-500 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">Daftar <ArrowRight className="h-3 w-3" /></button>
+                <button onClick={() => router.navigate(`/open-mic/${mic.slug}/daftar`)} className="inline-flex !min-h-9 items-center justify-center gap-1 rounded-lg bg-gradient-to-r from-yellow-300 to-amber-400 !px-2.5 !py-1.5 text-[10px] font-extrabold text-[#111111] shadow-[0_4px_10px_rgba(24,24,27,0.3)] transition hover:-translate-y-0.5 hover:from-yellow-400 hover:to-amber-500 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">Daftar <ArrowRight className="h-3 w-3" /></button>
               )}
               {currentStatus === 'upcoming' && isFull && !closed && (
-                <button disabled className="btn-secondary !min-h-8 !rounded-lg !border-red-200 !bg-red-50 !px-2 !py-1.5 text-[10px] font-bold !text-red-600">Penuh</button>
+                <button disabled className="btn-secondary !min-h-8 !rounded-lg !border-slate-300 !bg-slate-100 !px-2 !py-1.5 text-[10px] font-bold !text-slate-700 !opacity-100">Penuh</button>
               )}
               {closed && currentStatus === 'upcoming' && (
-                <button disabled className="btn-secondary !min-h-8 !rounded-lg !px-2 !py-1.5 text-[10px] font-bold !text-slate-400">Ditutup</button>
+                <button disabled className="btn-secondary !min-h-8 !rounded-lg !border-slate-300 !bg-slate-100 !px-2 !py-1.5 text-[10px] font-bold !text-slate-700 !opacity-100">Ditutup</button>
               )}
             </div>
           </div>
@@ -99,7 +99,7 @@ export function OpenMicCard({ mic, openMicNumber, confirmedCount, lineup = [], r
             router.navigate(`/open-mic/${mic.slug}`);
           }
         }}
-        className={`group cursor-pointer overflow-hidden ${isCompleted ? 'rounded-2xl border-[3px] border-slate-500 bg-white shadow-[0_14px_30px_rgba(42,15,18,0.2)] ring-1 ring-slate-300/80' : 'card card-hover flex flex-col border border-blue-300 border-t-4 border-t-blue-700 bg-white'}`}
+        className={`group cursor-pointer overflow-hidden ${isCompleted ? 'rounded-2xl border-[3px] border-slate-500 bg-white shadow-[0_14px_30px_rgba(0,0,0,0.2)] ring-1 ring-slate-300/80' : 'card card-hover flex flex-col border border-blue-300 border-t-4 border-t-blue-700 bg-white'}`}
         role="button"
         tabIndex={0}
       >
@@ -199,13 +199,13 @@ export function OpenMicCard({ mic, openMicNumber, confirmedCount, lineup = [], r
           <div className={`flex gap-2 ${isCompleted ? 'mt-auto pt-3' : 'mt-2 border-t border-slate-100 pt-2'}`}>
             <button onClick={() => router.navigate(`/open-mic/${mic.slug}`)} className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-800 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-100 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-sm ${isCompleted ? '!rounded-lg' : ''}`}>{isCompleted ? 'Detail' : 'Lihat Detail'} <ArrowRight className="h-4 w-4" /></button>
             {currentStatus === 'upcoming' && !closed && !isFull && (
-              <button onClick={() => router.navigate(`/open-mic/${mic.slug}/daftar`)} className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-300 to-amber-400 px-3 py-2 text-xs font-extrabold text-[#3D161C] shadow-[0_8px_18px_rgba(216,29,48,0.3)] transition hover:-translate-y-0.5 hover:from-yellow-400 hover:to-amber-500 hover:shadow-[0_10px_22px_rgba(216,29,48,0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-sm ${isCompleted ? '!rounded-lg' : ''}`}>Daftar <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => router.navigate(`/open-mic/${mic.slug}/daftar`)} className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-300 to-amber-400 px-3 py-2 text-xs font-extrabold text-[#111111] shadow-[0_8px_18px_rgba(24,24,27,0.3)] transition hover:-translate-y-0.5 hover:from-yellow-400 hover:to-amber-500 hover:shadow-[0_10px_22px_rgba(24,24,27,0.38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:text-sm ${isCompleted ? '!rounded-lg' : ''}`}>Daftar <ArrowRight className="h-4 w-4" /></button>
             )}
             {currentStatus === 'upcoming' && isFull && !closed && (
-              <button disabled className="btn-secondary flex-1 !px-3 !py-2 text-[12px] font-semibold !text-red-600 !border-red-200 !bg-red-50 sm:!text-sm">Slot Penuh</button>
+              <button disabled className="btn-secondary flex-1 !px-3 !py-2 text-[12px] font-semibold !text-slate-700 !border-slate-300 !bg-slate-100 !opacity-100 sm:!text-sm">Slot Penuh</button>
             )}
             {closed && currentStatus === 'upcoming' && (
-              <button disabled className="btn-secondary flex-1 !px-3 !py-2 text-[12px] font-semibold !text-slate-400 sm:!text-sm">Ditutup</button>
+              <button disabled className="btn-secondary flex-1 !px-3 !py-2 text-[12px] font-semibold !text-slate-700 !border-slate-300 !bg-slate-100 !opacity-100 sm:!text-sm">Ditutup</button>
             )}
           </div>
         </div>

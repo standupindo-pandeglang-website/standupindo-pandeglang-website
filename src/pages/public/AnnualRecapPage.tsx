@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { AnnualRecapStory } from '@/pages/public/AnnualRecapStoryView';
 import { seoDescription, setPageMetadata } from '@/lib/seo';
 
-const LOADING_RECAP_PHOTO = '/assets/images/Loading%20Annual%20Recap2.png';
+const LOADING_RECAP_PHOTO = '/assets/images/Loading%20Annual%20Recap.png';
 
 export function AnnualRecapPage({ router, year }: { router: Router; year: string }) {
   const [record, setRecord] = useState<AnnualRecapRecord | null>(null);
@@ -61,8 +61,8 @@ export function AnnualRecapPage({ router, year }: { router: Router; year: string
       }
       setPageMetadata({
         path: `/recap/${recap.year}`,
-        title: `Annual Recap ${recap.year} | Standupindo Serang`,
-        description: seoDescription(recap.closing_narrative, `Lihat kilas balik kegiatan, panggung, dan cerita Standupindo Serang pada ${recap.year}.`),
+        title: `Annual Recap ${recap.year} | Standupindo Pandeglang`,
+        description: seoDescription(recap.closing_narrative, `Lihat kilas balik kegiatan, panggung, dan cerita Standupindo Pandeglang pada ${recap.year}.`),
       });
 
       try {
@@ -79,14 +79,14 @@ export function AnnualRecapPage({ router, year }: { router: Router; year: string
 
   if (loading) {
     return (
-      <div className="public-page-background public-page-background-dark relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#35070c] px-6 text-white" role="status" aria-live="polite">
+      <div className="public-page-background public-page-background-dark relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#09090B] px-6 text-white" role="status" aria-live="polite">
         <img src={LOADING_RECAP_PHOTO} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#260407]/65 via-[#260407]/45 to-[#260407]/75" aria-hidden="true" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#09090B]/65 via-[#09090B]/45 to-[#09090B]/75" aria-hidden="true" />
         <div className="absolute inset-x-0 top-[7%] z-10 flex flex-col items-center px-6 text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-          <img src="/assets/images/standup-indo-logo.png" alt="Logo Standupindo" className="h-auto w-32 object-contain drop-shadow-md" />
+          <img src="/assets/images/Standupindo%20Pandeglang%20Logo.png" alt="Logo Standupindo Pandeglang" className="h-auto w-32 object-contain drop-shadow-md" />
           <p className="text-[10px] font-extrabold uppercase text-cyan-200">MEMUAT</p>
           <p className="mt-1 text-2xl font-black uppercase leading-none text-white">JEJAK TAWA</p>
-          <p className="mt-1 text-xs font-bold uppercase text-blue-100">STANDUPINDO SERANG</p>
+          <p className="mt-1 text-xs font-bold uppercase text-blue-100">STANDUPINDO PANDEGLANG</p>
         </div>
       </div>
     );

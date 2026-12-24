@@ -175,7 +175,7 @@ function drawRankingSection(
       const textX = x + 112;
       const rightTextX = x + width - 34;
       context.textAlign = 'left';
-      context.fillStyle = '#2a0f12';
+      context.fillStyle = '#18181B';
       context.font = '800 29px Arial, sans-serif';
       context.fillText(entry.stageName, textX, rowY + 33, width - 360);
       context.fillStyle = '#534518';
@@ -212,7 +212,7 @@ async function createRankingImage(rankings: Record<RankingCategory, RankingShare
 
   const gradient = context.createLinearGradient(0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
   gradient.addColorStop(0, '#54171d');
-  gradient.addColorStop(0.48, '#440b11');
+  gradient.addColorStop(0.48, '#111111');
   gradient.addColorStop(1, '#2f060a');
   context.fillStyle = gradient;
   context.fillRect(0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
@@ -225,7 +225,7 @@ async function createRankingImage(rankings: Record<RankingCategory, RankingShare
     context.stroke();
   }
   const glow = context.createRadialGradient(IMAGE_WIDTH / 2, 740, 120, IMAGE_WIDTH / 2, 740, 900);
-  glow.addColorStop(0, 'rgba(235,37,57,0.2)');
+  glow.addColorStop(0, 'rgba(24,24,27,0.2)');
   glow.addColorStop(1, 'rgba(54,43,5,0)');
   context.fillStyle = glow;
   context.fillRect(0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
@@ -319,7 +319,7 @@ export function ShareHomeOpenMicRankingModal({ open, onClose, rankings, year }: 
     setError('');
     setFeedback('');
     setImage(null);
-    void createRankingImage(rankings, year, window.location.origin, settings.logo_url ?? '/assets/images/Standupindo%20Serang%20Logo.png')
+    void createRankingImage(rankings, year, window.location.origin, settings.logo_url ?? '/assets/images/Standupindo%20Pandeglang%20Logo.png')
       .then((blob) => {
         generatedImage = { blob, url: URL.createObjectURL(blob) };
         if (active) setImage(generatedImage);
@@ -360,7 +360,7 @@ export function ShareHomeOpenMicRankingModal({ open, onClose, rankings, year }: 
     setFeedback('');
     try {
       await navigator.share({
-        title: `Komika Terajin Open Mic ${year} — Standupindo Serang`,
+        title: `Komika Terajin Open Mic ${year} — Standupindo Pandeglang`,
         text: `Ringkasan ranking 5 Komika Member dan 5 Komika Lainnya berdasarkan kehadiran Open Mic yang tercatat.\n${window.location.origin}/`,
         files: [file],
       });

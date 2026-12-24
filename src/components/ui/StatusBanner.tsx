@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock3, Info, TriangleAlert, X } from 'lucide-react';
 
-export type StatusBannerVariant = 'success' | 'error' | 'warning' | 'info';
+export type StatusBannerVariant = 'success' | 'error' | 'warning' | 'info' | 'pending';
 
 const VARIANT_STYLES: Record<StatusBannerVariant, { title: string; className: string; icon: typeof CheckCircle2 }> = {
   success: {
@@ -10,7 +10,7 @@ const VARIANT_STYLES: Record<StatusBannerVariant, { title: string; className: st
     icon: CheckCircle2,
   },
   error: {
-    title: 'Tidak berhasil',
+    title: 'Gagal',
     className: 'border-rose-200 bg-white text-rose-950 ring-rose-100',
     icon: AlertCircle,
   },
@@ -23,6 +23,11 @@ const VARIANT_STYLES: Record<StatusBannerVariant, { title: string; className: st
     title: 'Informasi',
     className: 'border-blue-200 bg-white text-blue-950 ring-blue-100',
     icon: Info,
+  },
+  pending: {
+    title: 'Menunggu',
+    className: 'border-sky-500 bg-sky-50 text-sky-950 ring-sky-100',
+    icon: Clock3,
   },
 };
 
@@ -70,9 +75,9 @@ export function StatusBanner({ message, variant, onDismiss, className = '', floa
     <div
       role={variant === 'error' ? 'alert' : 'status'}
       aria-live={variant === 'error' ? 'assertive' : 'polite'}
-      className={`flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-[0_12px_30px_rgba(42,15,18,0.12)] ring-1 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${style.className} ${visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'} ${floatingPosition} ${className}`}
+      className={`flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-[0_12px_30px_rgba(0,0,0,0.12)] ring-1 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${style.className} ${visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'} ${floatingPosition} ${className}`}
     >
-      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${variant === 'success' ? 'text-emerald-600' : variant === 'error' ? 'text-rose-600' : variant === 'warning' ? 'text-amber-600' : 'text-blue-600'}`} aria-hidden="true" />
+      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${variant === 'success' ? 'text-emerald-600' : variant === 'error' ? 'text-rose-600' : variant === 'warning' ? 'text-amber-600' : variant === 'pending' ? 'text-sky-700' : 'text-blue-600'}`} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-extrabold">{style.title}</p>
         <p className="mt-0.5 break-words text-sm font-medium leading-5 text-slate-700">{message}</p>

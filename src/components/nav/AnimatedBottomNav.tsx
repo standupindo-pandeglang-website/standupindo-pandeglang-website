@@ -174,7 +174,7 @@ export function AnimatedBottomNav({
                 <span className="animated-bottom-nav__icon-slot relative flex h-7 w-7 shrink-0 items-center justify-center">
                   <Icon className={`h-5 w-5 ${item.active ? 'opacity-0' : ''}`} />
                   {hasBadge && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-extrabold leading-none text-white">
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D4A72C] px-1 text-[9px] font-extrabold leading-none text-[#000000]">
                       {badge > 99 ? '99+' : badge}
                     </span>
                   )}

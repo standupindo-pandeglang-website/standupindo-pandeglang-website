@@ -7,8 +7,8 @@ ALTER TABLE events
 UPDATE site_settings
 SET
   whatsapp_admin = '',
-  instagram_url = 'https://www.instagram.com/standupindo_srg/',
-  tiktok_url = 'https://www.tiktok.com/@standupindo_serang',
-  youtube_url = 'https://www.youtube.com/@standupindoserang',
-  address = 'Kota Serang, Banten'
+  instagram_url = '',
+  tiktok_url = '',
+  youtube_url = '',
+  address = 'Kabupaten Pandeglang, Banten'
 WHERE id = 1;

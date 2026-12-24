@@ -462,4 +462,4 @@ export interface SiteSettings {
   merch_banner_enabled?: boolean;
 }
 
-export const LOGO_URL = '/assets/images/Standupindo%20Serang%20Logo.png';
+export const LOGO_URL = '/assets/images/Standupindo%20Pandeglang%20Logo.png';

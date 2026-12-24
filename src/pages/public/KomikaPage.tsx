@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+﻿import { useEffect, useState, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import { useRestoreScrollPosition, type Router } from '@/lib/router';
 import type { Komika } from '@/lib/types';
@@ -47,7 +47,7 @@ export function KomikaPage({ router }: { router: Router }) {
 
   return (
     <div className="animate-fade-in">
-      <PageHeader router={router} title="Komika" subtitle="Kenali komika dan talent Standupindo Serang." />
+      <PageHeader router={router} title="Komika" subtitle="Kenali komika dan talent Standupindo Pandeglang." />
 
       <div className="container-app py-8 space-y-6">
         <div className="relative">
@@ -58,7 +58,7 @@ export function KomikaPage({ router }: { router: Router }) {
         {loading ? (
           <div aria-hidden="true" className="grid gap-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 8 }, (_, index) => (
-              <div key={index} className="relative aspect-[3/5] min-w-0 animate-pulse overflow-hidden rounded-[22px] border-[3px] border-blue-600/70 bg-slate-900 shadow-[0_0_12px_rgba(235,37,57,0.28),0_10px_22px_rgba(175,30,44,0.2)] ring-1 ring-blue-500/60">
+              <div key={index} className="relative aspect-[3/5] min-w-0 animate-pulse overflow-hidden rounded-[22px] border-[3px] border-black/90 bg-slate-900 shadow-[0_0_12px_rgba(24,24,27,0.28),0_10px_22px_rgba(24,24,27,0.2)] ring-1 ring-black/80">
                 <div className="absolute inset-0 bg-gradient-to-b from-white/[0.04] via-transparent to-black/60" />
                 <div className="absolute inset-x-0 bottom-0 space-y-3 p-3 sm:p-4">
                   <div className="h-5 w-3/4 rounded bg-white/20" />

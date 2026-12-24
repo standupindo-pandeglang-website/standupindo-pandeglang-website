@@ -69,7 +69,7 @@ BEGIN
     mic_record.id,
     member_record.full_name,
     member_record.stage_name,
-    'Standupindo Serang',
+    'Standupindo Pandeglang',
     member_record.instagram_url,
     member_record.whatsapp,
     NULLIF(trim(p_notes), ''),

@@ -5,16 +5,16 @@ interface StatusBadgeProps {
 }
 
 const STYLES: Record<string, string> = {
-  open: 'bg-green-50 text-green-700 ring-green-200',
+  open: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   closed: 'bg-red-50 text-red-700 ring-red-200',
   upcoming: 'bg-blue-50 text-blue-700 ring-blue-200',
-  completed: 'bg-slate-200 text-slate-700 ring-slate-300',
+  completed: 'bg-slate-100 text-slate-700 ring-slate-200',
   cancelled: 'bg-red-50 text-red-700 ring-red-200',
-  pending: 'bg-amber-100 text-amber-800 ring-amber-300',
-  confirmed: 'bg-green-50 text-green-700 ring-green-200',
+  pending: 'bg-sky-50 text-sky-800 ring-sky-300',
+  confirmed: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   rejected: 'bg-red-50 text-red-700 ring-red-200',
-  approved: 'bg-green-50 text-green-700 ring-green-200',
-  published: 'bg-green-50 text-green-700 ring-green-200',
+  approved: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  published: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   draft: 'bg-slate-100 text-slate-600 ring-slate-200',
 };
 
@@ -28,7 +28,7 @@ const LABELS: Record<string, string> = {
   confirmed: 'Terkonfirmasi',
   rejected: 'Ditolak',
   approved: 'Disetujui',
-  published: 'Published',
+  published: 'Dipublikasikan',
   draft: 'Draft',
 };
 

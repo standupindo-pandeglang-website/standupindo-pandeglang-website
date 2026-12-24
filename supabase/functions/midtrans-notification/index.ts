@@ -132,7 +132,7 @@ async function sendConfirmationEmail(
         Authorization: `Bearer ${resendApiKey}`,
         'Content-Type': 'application/json',
         'Idempotency-Key': `ticket-payment-confirmation/${order.id}`,
-        'User-Agent': 'standupindo-serang-ticketing/1.0',
+        'User-Agent': 'standupindo-pandeglang-ticketing/1.0',
       },
       body: JSON.stringify({
         from: resendFromAddress(),

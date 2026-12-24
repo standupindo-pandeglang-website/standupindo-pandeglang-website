@@ -59,9 +59,9 @@ export function MemberAccountSettingsPage({ router }: { router: Router }) {
       <div>
         <label className="label-field" htmlFor={`member-password-${key}`}>{label}</label>
         <div className="relative">
-          <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <KeyRound className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <input id={`member-password-${key}`} required type={visible[key] ? 'text' : 'password'} value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} className="input-field !pl-10 !pr-11" placeholder={placeholder} autoComplete={key === 'current' ? 'current-password' : 'new-password'} />
-          <button type="button" onClick={() => setVisible({ ...visible, [key]: !visible[key] })} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100" aria-label={visible[key] ? `Sembunyikan ${label}` : `Tampilkan ${label}`}>
+          <button type="button" onClick={() => setVisible({ ...visible, [key]: !visible[key] })} className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-1" aria-label={visible[key] ? `Sembunyikan ${label}` : `Tampilkan ${label}`}>
             {visible[key] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
@@ -77,7 +77,7 @@ export function MemberAccountSettingsPage({ router }: { router: Router }) {
       <PageHeader router={router} title="Pengaturan Akun" subtitle="Kelola keamanan akun member kamu." />
       <div className="container-app py-6 sm:py-8"><div className="mx-auto max-w-xl">
         <PushNotificationSettings />
-        <form onSubmit={handleSubmit} className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_10px_28px_rgba(42,15,18,0.04)] sm:p-6">
+        <form onSubmit={handleSubmit} className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_10px_28px_rgba(0,0,0,0.04)] sm:p-6">
           <div className="mb-5"><p className="text-[11px] font-bold uppercase tracking-[0.16em] text-blue-600">Keamanan akun</p><h2 className="mt-1 text-xl font-black text-slate-900">Ganti Password</h2><p className="mt-1 text-sm text-slate-500">Pastikan password baru mudah diingat dan tidak dibagikan kepada siapa pun.</p></div>
           <div className="space-y-4">{passwordField('current', 'Password saat ini', 'Masukkan password saat ini')}{passwordField('next', 'Password baru', 'Minimal 6 karakter')}{passwordField('confirm', 'Konfirmasi password baru', 'Ulangi password baru')}</div>
           {formError && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{formError}</p>}

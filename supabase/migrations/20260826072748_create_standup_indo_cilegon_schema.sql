@@ -175,11 +175,11 @@ CREATE POLICY "admin_all_komika" ON komika FOR ALL
 CREATE TABLE IF NOT EXISTS site_settings (
   id int PRIMARY KEY DEFAULT 1,
   whatsapp_admin text NOT NULL DEFAULT '',
-  instagram_url text NOT NULL DEFAULT 'https://www.instagram.com/standupindo_srg/',
-  tiktok_url text NOT NULL DEFAULT 'https://www.tiktok.com/@standupindo_serang',
-  youtube_url text NOT NULL DEFAULT 'https://www.youtube.com/@standupindoserang',
-  address text NOT NULL DEFAULT 'Kota Serang, Banten',
-  short_description text NOT NULL DEFAULT 'Orang-orang yang percaya bahwa komedi bisa menjadi ruang untuk berkarya, belajar, dan saling terhubung. Perjalanan ini menjadi fondasi bagi Standupindo Serang untuk terus menjaga api stand-up comedy dan melahirkan generasi komika berikutnya.',
+  instagram_url text NOT NULL DEFAULT '',
+  tiktok_url text NOT NULL DEFAULT '',
+  youtube_url text NOT NULL DEFAULT '',
+  address text NOT NULL DEFAULT 'Kabupaten Pandeglang, Banten',
+  short_description text NOT NULL DEFAULT 'Komunitas Standupindo Pandeglang untuk berkarya, belajar, dan tertawa bersama.',
   CONSTRAINT single_row CHECK (id = 1)
 );
 ALTER TABLE site_settings ENABLE ROW LEVEL SECURITY;
@@ -210,7 +210,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO komika (stage_name, slug, photo, bio, instagram_url, tiktok_url, youtube_url, specialties, status, published)
 VALUES
   ('Bambang Sinaga', 'bambang-sinaga', 'https://images.pexels.com/photos/5254581/pexels-photo-5254581.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-   'Bambang Sinaga adalah komika veteran Cilegon dengan materi observasional yang tajam dan relatable. Aktif sejak 2019, ia kerap tampil sebagai MC dan opener di berbagai event komunitas.',
+   'Profil komika sintetis untuk pengujian fitur Standupindo Pandeglang.',
    'https://instagram.com/bambangsinaga', 'https://tiktok.com/@bambangsinaga', 'https://youtube.com/@bambangsinaga',
    ARRAY['Standup Comedy','MC / Host','Podcaster'], 'active', true),
   ('Rina Pratama', 'rina-pratama', 'https://images.pexels.com/photos/30186023/pexels-photo-30186023.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
@@ -238,31 +238,31 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO open_mics (title, slug, poster, date, time, venue, location, description, capacity, status, registration_status, published)
 VALUES
   ('Open Mic #27', 'open-mic-27', 'https://images.pexels.com/photos/2101487/pexels-photo-2101487.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-   '2026-09-04', '19.00', 'Kopi Senja', 'Cilegon',
-   'Open Mic #27 adalah panggung terbuka untuk komika baru maupun senior. Setiap peserta mendapat 5-7 menit set. Datang, tampil, atau sekadar menonton dan nikmati malam penuh tawa.',
+   '2026-09-04', '19.00', 'Venue Demo Pandeglang', 'Kabupaten Pandeglang, Banten',
+   'Jadwal sintetis untuk menguji pendaftaran Open Mic.',
    10, 'upcoming', 'open', true),
   ('Open Mic #28', 'open-mic-28', 'https://images.pexels.com/photos/1840320/pexels-photo-1840320.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-   '2026-09-18', '19.30', 'The Laugh Lab', 'Cilegon',
-   'Edisi spesial Open Mic dengan tema "Cerita Sekolah". Bawa materi terbaikmu dan rebutkan ruang panggung bersama komika Cilegon.',
+   '2026-09-18', '19.30', 'Venue Demo Pandeglang', 'Kabupaten Pandeglang, Banten',
+   'Jadwal sintetis untuk menguji pendaftaran Open Mic.',
    12, 'upcoming', 'open', true),
   ('Open Mic #26', 'open-mic-26', 'https://images.pexels.com/photos/9547593/pexels-photo-9547593.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-   '2026-08-21', '19.00', 'Kopi Senja', 'Cilegon',
-   'Open Mic #26 yang sudah berlalu. Terima kasih kepada semua komika dan penonton yang hadir.',
+   '2026-08-21', '19.00', 'Venue Demo Pandeglang', 'Kabupaten Pandeglang, Banten',
+   'Jadwal sintetis yang telah selesai untuk pengujian riwayat Open Mic.',
    10, 'completed', 'closed', true)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO events (title, slug, poster, date, time, venue, location, description, status, published, whatsapp_number, whatsapp_message)
 VALUES
   ('Comedy Night #02', 'comedy-night-02', 'https://images.pexels.com/photos/14017606/pexels-photo-14017606.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-   '2026-09-25', '20.00', 'Aula Serbaguna Cilegon', 'Cilegon',
-   'Comedy Night #02 menghadirkan lineup komika terbaik Standup Indo Cilegon dalam satu malam penuh tawa. Tiket terbatas, amankan tempatmu sekarang.',
-   'upcoming', true, '6281234567890',
-   'Halo Admin Standup Indo Cilegon, saya ingin membeli tiket Comedy Night #02.'),
+   '2026-09-25', '20.00', 'Venue Demo Pandeglang', 'Kabupaten Pandeglang, Banten',
+   'Event sintetis untuk menguji penjualan tiket.',
+   'upcoming', true, '',
+   ''),
   ('Comedy Night #01', 'comedy-night-01', 'https://images.pexels.com/photos/6173841/pexels-photo-6173841.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
-   '2026-07-30', '20.00', 'Aula Serbaguna Cilegon', 'Cilegon',
-   'Comedy Night #01 yang sukses meriah. Sampai jumpa di edisi berikutnya!',
-   'completed', true, '6281234567890',
-   'Halo Admin Standup Indo Cilegon, saya ingin membeli tiket Comedy Night #01.')
+   '2026-07-30', '20.00', 'Venue Demo Pandeglang', 'Kabupaten Pandeglang, Banten',
+   'Event sintetis yang telah selesai untuk pengujian arsip.',
+   'completed', true, '',
+   '')
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO event_tickets (event_id, name, price, description)

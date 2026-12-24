@@ -1,6 +1,6 @@
-const DEFAULT_SITE_NAME = 'Standupindo Serang';
-const DEFAULT_DESCRIPTION = 'Komunitas stand up comedy di Kota Serang, Banten.';
-const DEFAULT_IMAGE = '/assets/images/og-standupindo-serang.png';
+const DEFAULT_SITE_NAME = 'Standupindo Pandeglang';
+const DEFAULT_DESCRIPTION = 'Komunitas stand up comedy di Kabupaten Pandeglang, Banten.';
+const DEFAULT_IMAGE = '/assets/images/Standupindo%20Pandeglang%20Logo.png';
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({

@@ -1,4 +1,4 @@
-import { formatDate, getOpenMicNumbers, getOpenMicStatus } from '@/lib/format';
+﻿import { formatDate, getOpenMicNumbers, getOpenMicStatus, getPublicOpenMicLineupAttendanceStatus } from '@/lib/format';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, Check, CheckCircle2, ChevronDown, Clock, Info, Instagram, Mic, Search, Send, Ticket, ArrowRight, Drama } from 'lucide-react';
@@ -55,6 +55,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
   const [targetRegistration, setTargetRegistration] = useState<{ id: string; registration_id: string; status: string } | null>(null);
   const [targetRegistrationUnavailable, setTargetRegistrationUnavailable] = useState(false);
   const [confirmed, setConfirmed] = useState<OpenMicLineupRegistration[]>([]);
+  const [lineupLoadError, setLineupLoadError] = useState('');
   const [hosts, setHosts] = useState<OpenMicLineupHost[]>([]);
   const [hostLoadError, setHostLoadError] = useState('');
   const [numberedMics, setNumberedMics] = useState<OpenMic[]>([]);
@@ -73,7 +74,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
       id: `host-${host.id}`,
       komika_id: host.komika_id,
       stage_name: member?.stage_name?.trim() || 'MC',
-      community: 'Standupindo Serang',
+      community: 'Standupindo Pandeglang',
       instagram: member?.instagram_url ?? null,
       komika: member ?? null,
       lineupRole: 'host',
@@ -101,9 +102,8 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
       setMic(m);
 
       if (m) {
-        const isArchive = getOpenMicStatus(m.status, m.date) === 'completed';
         const [regRes, allMicsRes, hostRes] = await Promise.all([
-          publicLineupQuery(m.id, isArchive),
+          publicLineupQuery(m),
           supabase.from('open_mics').select('*').eq('published', true),
           supabase.from('open_mic_hosts')
             .select('id, open_mic_id, komika_id, created_at, komika:komika_id(stage_name, slug, status, published, instagram_url)')
@@ -111,8 +111,14 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
             .order('created_at', { ascending: true }),
         ]);
 
-        const regs = (regRes.data as OpenMicLineupRegistration[]) ?? [];
-        setConfirmed(regs);
+        if (regRes.error) {
+          console.error('Gagal memuat lineup Open Mic publik.', regRes.error);
+          setConfirmed([]);
+          setLineupLoadError('Lineup belum dapat dimuat. Coba segarkan halaman.');
+        } else {
+          setConfirmed((regRes.data as OpenMicLineupRegistration[]) ?? []);
+          setLineupLoadError('');
+        }
         if (hostRes.error) {
           console.error('Gagal memuat MC Open Mic untuk lineup publik.', hostRes.error);
           setHosts([]);
@@ -146,8 +152,8 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
 
         setPageMetadata({
           path: `/open-mic/${encodeURIComponent(m.slug)}`,
-          title: `${m.title} | Open Mic Serang | Standupindo Serang`,
-          description: seoDescription(m.description, `${m.title}, panggung open mic di ${m.venue}, Kota Serang. Lihat jadwal, informasi, dan pendaftaran bersama Standupindo Serang.`),
+          title: `${m.title} | Open Mic Pandeglang | Standupindo Pandeglang`,
+          description: seoDescription(m.description, `${m.title}, panggung open mic di ${m.venue}, Kabupaten Pandeglang. Lihat jadwal, informasi, dan pendaftaran bersama Standupindo Pandeglang.`),
           image: m.poster,
         });
       }
@@ -194,19 +200,20 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
 
   useEffect(() => {
     if (!mic) return;
+    const refreshPublicLineup = async () => {
+      const { data, error } = await publicLineupQuery(mic);
+      if (error) {
+        console.error('Gagal memperbarui lineup Open Mic publik.', error);
+        setLineupLoadError('Lineup belum dapat dimuat. Coba segarkan halaman.');
+        return;
+      }
+      setConfirmed((data as OpenMicLineupRegistration[]) ?? []);
+      setLineupLoadError('');
+    };
     const channel = supabase.channel(`lineup-${mic.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'open_mic_registrations', filter: `open_mic_id=eq.${mic.id}` }, async () => {
-        const { data } = await publicLineupQuery(mic.id, getOpenMicStatus(mic.status, mic.date) === 'completed');
-        setConfirmed((data as OpenMicLineupRegistration[]) ?? []);
-      })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'open_mic_registrations', filter: `open_mic_id=eq.${mic.id}` }, async () => {
-        const { data } = await publicLineupQuery(mic.id, getOpenMicStatus(mic.status, mic.date) === 'completed');
-        setConfirmed((data as OpenMicLineupRegistration[]) ?? []);
-      })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'open_mic_registrations', filter: `open_mic_id=eq.${mic.id}` }, async () => {
-        const { data } = await publicLineupQuery(mic.id, getOpenMicStatus(mic.status, mic.date) === 'completed');
-        setConfirmed((data as OpenMicLineupRegistration[]) ?? []);
-      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'open_mic_registrations', filter: `open_mic_id=eq.${mic.id}` }, refreshPublicLineup)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'open_mic_registrations', filter: `open_mic_id=eq.${mic.id}` }, refreshPublicLineup)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'open_mic_registrations', filter: `open_mic_id=eq.${mic.id}` }, refreshPublicLineup)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'open_mic_hosts', filter: `open_mic_id=eq.${mic.id}` }, async () => {
         const { data, error } = await supabase.from('open_mic_hosts')
           .select('id, open_mic_id, komika_id, created_at, komika:komika_id(stage_name, slug, status, published, instagram_url)')
@@ -308,7 +315,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
     return `• ${r.stage_name}${community ? ` (${community})` : ''}`;
     }),
   ].join('\n');
-  const shareTitle = `${mic.title} — Standupindo Serang`;
+  const shareTitle = `${mic.title} — Standupindo Pandeglang`;
   const openMicNumbers = getOpenMicNumbers(numberedMics.length > 0 ? numberedMics : [mic]);
   const normalizedLineupSearch = lineupSearch.trim().toLocaleLowerCase();
   const filteredLineup = normalizedLineupSearch
@@ -323,7 +330,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
       'Pecah banget! Terima kasih buat semua yang sudah hadir meramaikan dan para komika yang sudah sukses mengocok perut di acara kemarin! 🔥🎤',
       '',
       `Daftar Lineup Perform di *${mic.title}* (Selesai)`,
-      'Standupindo Serang',
+      'Standupindo Pandeglang',
       '',
       'Komika:',
       lineupText || 'Belum ada komika yang dikonfirmasi hadir.',
@@ -338,7 +345,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
       'Siapin mental buat ketawa bareng! Datang langsung yuk tonton keseruannya, atau kalau mau ikutan tampil juga bisa banget lho! 👇',
       '',
       `Daftar Lineup Sementara di *${mic.title}*`,
-      'Standupindo Serang',
+      'Standupindo Pandeglang',
       '',
       'Komika:',
       lineupText || 'Belum ada komika yang dikonfirmasi.',
@@ -418,8 +425,8 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
                   <StatusBadge status={registrationStatus} />
                 </div>
                 <ShareButton
-                  title={`${mic.title} — Standupindo Serang`}
-                  text={`🎤 OPEN MIC STANDUP COMEDY\n\nMau coba naik panggung dan ngetes materi?\nYuk daftar Open Mic *${mic.title}* di Standupindo Serang!\n\n📅 ${formatDate(mic.date)}\n⏰ *${mic.time} WIB*\n📍 *${mic.venue}${mic.location ? `, ${mic.location}` : ''}*\n\n🎟️ Daftar & lihat detail:\n${pageUrl}`}
+                  title={`${mic.title} — Standupindo Pandeglang`}
+                  text={`🎤 OPEN MIC STANDUP COMEDY\n\nMau coba naik panggung dan ngetes materi?\nYuk daftar Open Mic *${mic.title}* di Standupindo Pandeglang!\n\n📅 ${formatDate(mic.date)}\n⏰ *${mic.time} WIB*\n📍 *${mic.venue}${mic.location ? `, ${mic.location}` : ''}*\n\n🎟️ Daftar & lihat detail:\n${pageUrl}`}
                   url={pageUrl}
                   image={mic.poster}
                 />
@@ -436,7 +443,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
               {currentStatus !== 'completed' && <NoSmokeAreaNotice detail context="open-mic" />}
 
               {currentStatus === 'upcoming' && !closed && !isFull && (
-                <button onClick={() => router.navigate(`/open-mic/${mic.slug}/daftar`)} className={`btn-primary w-full !py-2.75 text-sm sm:!py-3 sm:text-base ${showFloatingRegister ? 'hidden md:flex' : ''}`}>
+                <button onClick={() => router.navigate(`/open-mic/${mic.slug}/daftar`)} className={`btn-gold w-full !py-2.75 text-sm sm:!py-3 sm:text-base ${showFloatingRegister ? 'hidden md:flex' : ''}`}>
                   <Mic className="h-4 w-4 sm:h-5 sm:w-5" /> Daftar Open Mic
                 </button>
               )}
@@ -460,13 +467,13 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
               <button
                 type="button"
                 onClick={() => router.navigate(`/open-mic/${mic.slug}/daftar`)}
-                className="group flex w-full items-center justify-between rounded-2xl border border-blue-500 bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700 px-3 py-2.5 text-left shadow-[0_12px_30px_rgba(216,29,48,0.46)] ring-1 ring-white/30 transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-900 hover:via-blue-800 hover:to-indigo-800 hover:shadow-[0_16px_36px_rgba(216,29,48,0.54)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 focus-visible:ring-offset-2 active:translate-y-0 active:scale-[0.99] sm:px-4"
+                className="group flex w-full items-center justify-between rounded-2xl border border-[#292929] bg-gradient-to-r from-[#18181B] via-[#222222] to-[#18181B] px-3 py-2.5 text-left shadow-[0_12px_30px_rgba(24,24,27,0.46)] ring-1 ring-white/30 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4A72C] hover:shadow-[0_0_18px_rgba(212,167,44,0.24),0_16px_36px_rgba(24,24,27,0.54)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-400 focus-visible:ring-offset-2 active:translate-y-0 active:scale-[0.99] sm:px-4"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-[9px] font-extrabold uppercase tracking-[0.12em] text-blue-100">Open Mic #{openMicNumbers.get(mic.id) ?? ''} · {mic.title}</span>
+                  <span className="block truncate text-[9px] font-extrabold uppercase tracking-[0.12em] text-yellow-200">Open Mic #{openMicNumbers.get(mic.id) ?? ''} · {mic.title}</span>
                   <span className="mt-0.5 inline-flex items-center gap-2 text-base font-black leading-tight text-white sm:text-lg"><Mic className="h-5 w-5 shrink-0" /> Daftar Open Mic</span>
                 </span>
-                <span style={{ color: '#2a0f12', opacity: 1 }} className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-white bg-white px-3 text-xs font-extrabold shadow-[0_2px_8px_rgba(42,15,18,0.2)] transition group-hover:bg-blue-50 group-active:bg-blue-100 sm:ml-3 sm:px-4">Daftar <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+                <span className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-amber-400 bg-yellow-300 px-3 text-xs font-extrabold text-[#111111] shadow-[0_3px_10px_rgba(212,167,44,0.28)] transition group-hover:border-amber-500 group-hover:bg-amber-400 group-active:bg-amber-500 sm:ml-3 sm:px-4">Daftar <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
               </button>
             </div>
           </div>,
@@ -476,7 +483,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
         {/* About */}
         {mic.description && (
           <section data-scroll-reveal className="scroll-reveal is-visible">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 border-l-4 border-l-blue-600 bg-white shadow-[0_8px_24px_rgba(42,15,18,0.05)]">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 border-l-4 border-l-blue-600 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.05)]">
               <button
                 type="button"
                 aria-expanded={stageInfoExpanded}
@@ -484,7 +491,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
                 onClick={() => setStageInfoExpanded((expanded) => !expanded)}
                 className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600 sm:px-5"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-[0_5px_12px_rgba(235,37,57,0.2)]"><Info className="h-4 w-4" /></span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-[0_5px_12px_rgba(24,24,27,0.2)]"><Info className="h-4 w-4" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-blue-700">Informasi panggung</p>
                   <h2 className="text-lg font-extrabold text-slate-950 sm:text-xl">Tentang Open Mic</h2>
@@ -516,14 +523,16 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
                   <Info className="h-4 w-4" />
                 </button>
               </div>
-              <p className={`mt-1 text-sm font-semibold ${isMemberArea ? 'text-slate-600' : 'text-slate-300'}`}>{currentStatus === 'completed' ? `${confirmed.length} KOMIKA PERFORM` : `${confirmed.length} KOMIKA TERDAFTAR`}</p>
+              <p className={`mt-1 text-sm font-semibold ${isMemberArea ? 'text-slate-600' : 'text-slate-300'}`}>{lineupLoadError ? 'LINEUP GAGAL DIMUAT' : currentStatus === 'completed' ? `${confirmed.length} KOMIKA PERFORM` : `${confirmed.length} KOMIKA TERDAFTAR`}</p>
             </div>
             <button onClick={() => currentStatus === 'completed' ? setShareLineupOpen(true) : void shareLineup()} onPointerEnter={() => void preparePosterShareFile()} onFocus={() => void preparePosterShareFile()} aria-label={copied ? 'Link lineup berhasil disalin' : 'Bagikan lineup'} title={copied ? 'Link lineup berhasil disalin' : 'Bagikan lineup'} className={`inline-flex h-11 w-11 shrink-0 items-center justify-center transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 ${isMemberArea ? 'text-blue-700 focus-visible:ring-blue-500/70' : 'text-white focus-visible:ring-white/70'}`}>
               {copied ? <Check className="h-5 w-5" /> : <Send className="h-5 w-5" />}
             </button>
           </div>
           {hostLoadError && <p role="alert" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">{hostLoadError}</p>}
-          {lineupRows.length === 0 ? (
+          {lineupLoadError ? (
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm font-semibold text-red-700">{lineupLoadError}</p>
+          ) : lineupRows.length === 0 ? (
             <EmptyState title={currentStatus === 'completed' ? 'Belum ada lineup yang ditandai tampil.' : 'Belum ada lineup yang terkonfirmasi.'} description={currentStatus === 'completed' ? 'Lineup arsip akan muncul setelah penampilan ditandai admin.' : 'Lineup akan muncul setelah pendaftar dikonfirmasi admin.'} />
           ) : (
             <>
@@ -541,7 +550,7 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
               {filteredLineup.length === 0 ? (
                 <p className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500">Tidak ada komika di lineup ini yang cocok dengan pencarian.</p>
               ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-[0_8px_22px_rgba(42,15,18,0.08)] ring-1 ring-slate-200/70">
+            <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-slate-200/70">
               <table className="w-full table-fixed text-left">
                 <thead className="border-b-2 border-blue-800 bg-blue-700 text-[10px] font-extrabold uppercase tracking-[0.12em] text-white">
                   <tr>
@@ -670,14 +679,14 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
   );
 }
 
-function publicLineupQuery(openMicId: string, onlyAttended: boolean) {
+function publicLineupQuery(openMic: Pick<OpenMic, 'id' | 'status' | 'date'>) {
   const query = supabase
     .from('open_mic_registrations')
     .select('id, registration_id, open_mic_id, komika_id, stage_name, community, instagram, status, attendance_status, created_at, updated_at, komika:komika_id(slug, status, published)')
-    .eq('open_mic_id', openMicId)
+    .eq('open_mic_id', openMic.id)
     .eq('status', 'confirmed')
     .order('created_at', { ascending: true });
-  return onlyAttended ? query.eq('attendance_status', 'attended') : query.eq('attendance_status', 'unmarked');
+  return query.eq('attendance_status', getPublicOpenMicLineupAttendanceStatus(openMic));
 }
 
 function normalizeInstagram(value: string | null): { label: string; url: string } | null {

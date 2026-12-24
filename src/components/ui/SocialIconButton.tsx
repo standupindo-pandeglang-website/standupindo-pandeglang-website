@@ -1,4 +1,5 @@
 import { Instagram, Youtube } from 'lucide-react';
+import { getInstagramProfile } from '@/lib/instagram-profile';
 
 interface Props {
   instagram?: string | null;
@@ -20,7 +21,8 @@ export function SocialIconButton({ instagram, tiktok, youtube, size = 'md', icon
   const sz = size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
   const box = iconOnly ? (size === 'sm' ? 'h-6 w-6' : 'h-7 w-7') : (size === 'sm' ? 'h-8 w-8' : 'h-9 w-9');
   const items: { url: string; label: string; icon: React.ReactNode; className: string }[] = [];
-  if (instagram) items.push({ url: instagram, label: 'Instagram', icon: <Instagram className={sz} />, className: iconOnly ? 'text-[#ff77a8] hover:text-[#ffb4d0]' : 'bg-pink-100 text-pink-600 hover:bg-pink-500 hover:text-white' });
+  const instagramProfile = getInstagramProfile(instagram);
+  if (instagramProfile) items.push({ url: instagramProfile.href, label: 'Instagram', icon: <Instagram className={sz} />, className: iconOnly ? 'text-[#ff77a8] hover:text-[#ffb4d0]' : 'bg-pink-100 text-pink-600 hover:bg-pink-500 hover:text-white' });
   if (tiktok) items.push({ url: tiktok, label: 'TikTok', icon: <TikTokIcon className={sz} />, className: iconOnly ? 'text-white hover:text-slate-200' : 'bg-slate-200 text-slate-800 hover:bg-slate-800 hover:text-white' });
   if (youtube) items.push({ url: youtube, label: 'YouTube', icon: <Youtube className={sz} />, className: iconOnly ? 'text-[#ff626b] hover:text-[#ff9a9f]' : 'bg-red-100 text-red-600 hover:bg-red-600 hover:text-white' });
 

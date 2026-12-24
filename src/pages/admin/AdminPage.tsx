@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BarChart3, Building2, CalendarDays, Camera, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Copy, Crown, DoorOpen, Eye, EyeOff, FolderOpen, Handshake, History, ImagePlus, Instagram, Info, KeyRound, Link2, LogOut, MapPin, MessageCircle, Mic, Minus, MoreHorizontal, Pencil, Phone, Plus, Power, Printer, RefreshCw, Search, Settings, Share2, ShieldPlus, Store, Ticket as TicketIcon, Trash2, Trophy, UserCheck, UserPlus, UserRound, Users, X, ExternalLink, Youtube } from 'lucide-react';
 import type { Router } from '@/lib/router';
 import type { ApplicationStatus, AttendanceStatus, CommunityApplication, EventItem, EventPartnership, EventParticipant, EventTicket, EvaluatorAssignment, Komika, MemberOpenMicHistoryStatus, MemberOpenMicHistorySubmission, OpenMic, OpenMicHostAssignment, OpenMicRegistration, Partner, SiteSettings, TicketOrder, TicketOrderStatus } from '@/lib/types';
@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth-context';
 import { formatDate, formatPrice, getEventStatus, getOpenMicNumbers, getOpenMicStatus, isStandupindoOrganizer, normalizeWhatsappNumber, slugify, waLink } from '@/lib/format';
 import { buildKomikaLifetimeActivity, buildKomikaYearActivity } from '@/lib/komika-recap';
 import type { KomikaLifetimeActivity, RecapOfficialLineup, RecapSources, RecapStageExperience } from '@/lib/komika-recap';
-import { generateTicketOrderWhatsAppUrl } from '@/lib/whatsapp';
+import { generateTicketOrderWhatsAppUrl, type TicketOrderMessageData } from '@/lib/whatsapp';
 import { AdminModal as Modal } from '@/components/admin/AdminModal';
 import { SlidingTabIndicator } from '@/components/ui/SlidingTabIndicator';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -17,6 +17,7 @@ import { ImageLightbox } from '@/components/ui/ImageLightbox';
 import { MultiImageUpload } from '@/components/ui/MultiImageUpload';
 import { SocialIconButton } from '@/components/ui/SocialIconButton';
 import { NotificationInbox } from '@/components/nav/NotificationInbox';
+import { SiteBrandLogo } from '@/components/SiteBrand';
 import { StatusBanner, type StatusBannerVariant } from '@/components/ui/StatusBanner';
 import { LOGO_URL } from '@/lib/types';
 import { useNotifications } from '@/lib/notification-context';
@@ -195,7 +196,9 @@ async function loadAllTicketOrders() {
   const pageSize = 500;
 
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabase.from('ticket_orders').select('*')
+    const { data, error } = await supabase.from('ticket_orders').select(
+      'id, order_number, event_id, ticket_id, full_name, email, whatsapp, ticket_category, quantity, unit_price, total_price, ticket_subtotal, discount_amount, additional_fee_amount, voucher_code_snapshot, price_breakdown, notes, status, payment_amount, payment_proof_path, payment_submitted_at, payment_method_snapshot, payment_channel, payment_verified_at, order_type, sale_channel, free_pass_reason, issued_by, ots_payment_method, ots_payment_source, ots_payment_snapshot, ots_payment_status, ots_payment_confirmed_at, ots_payment_confirmed_by, created_at',
+    )
       .neq('status', 'Draft Pembayaran')
       .order('created_at', { ascending: false }).order('id', { ascending: true })
       .range(from, from + pageSize - 1);
@@ -1238,15 +1241,11 @@ export function AdminPage({ router, settings, onSettingsUpdated }: Props) {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       {/* Desktop Header */}
-      <header className="sticky top-0 z-40 hidden border-b border-blue-800 bg-blue-700 text-white lg:block">
-        <div className="flex h-16 items-center justify-between px-6">
+      <header className="relative sticky top-0 z-40 hidden overflow-hidden border-b border-black bg-[#000000] text-white shadow-[0_4px_20px_rgba(0,0,0,0.3)] backdrop-blur-md before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-gradient-to-r before:from-yellow-400 before:via-white before:to-yellow-400 lg:block">
+        <div className="flex h-16 items-center justify-between px-6 md:h-[4.5rem]">
           <div className="flex items-center gap-3">
-            <span className="relative flex shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-0.5 shadow-[0_5px_14px_rgba(219,29,48,0.1)]">
-              <span className="site-brand-logo-light-leak relative isolate block h-10 w-auto overflow-hidden rounded-md lg:h-12">
-                <img src={settings.logo_url ?? LOGO_URL} alt={settings.site_name} className="block h-full w-auto rounded-md object-contain" />
-              </span>
-            </span>
-            <span className="text-sm font-extrabold text-white">{isAdmin && !isOpenMicWorkspaceSection ? <>ADMIN <span className="text-amber-300">PANEL</span></> : workspaceTitle}</span>
+            <SiteBrandLogo settings={settings} />
+            <span className="text-sm font-extrabold text-white">{isAdmin && !isOpenMicWorkspaceSection ? 'ADMIN PANEL' : workspaceTitle}</span>
           </div>
           <div className="flex items-center gap-3">
             <NotificationBell inverse notifications={notifications} unreadCount={unreadCount} error={notificationError} onRetry={resyncNotifications} onNavigate={(path) => router.navigate(path)} onMarkAsRead={markAsRead} onMarkAllAsRead={markAllAsRead} onClearAll={clearNotifications} onDeleteRead={deleteReadNotification} onClearRead={clearRead} />
@@ -1260,14 +1259,10 @@ export function AdminPage({ router, settings, onSettingsUpdated }: Props) {
       </header>
 
       {/* Mobile Header */}
-      <header className="sticky top-0 z-40 border-b border-blue-800 bg-blue-700 text-white lg:hidden">
+      <header className="relative sticky top-0 z-40 overflow-hidden border-b border-black bg-[#000000] text-white shadow-[0_4px_20px_rgba(0,0,0,0.3)] backdrop-blur-md before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-gradient-to-r before:from-yellow-400 before:via-white before:to-yellow-400 lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="relative flex shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-0.5 shadow-[0_5px_14px_rgba(219,29,48,0.1)]">
-              <span className="site-brand-logo-light-leak relative isolate block h-10 w-auto overflow-hidden rounded-md">
-                <img src={settings.logo_url ?? LOGO_URL} alt={settings.site_name} className="block h-full w-auto rounded-md object-contain" />
-              </span>
-            </span>
+            <SiteBrandLogo settings={settings} />
             <span className="truncate text-sm font-extrabold tracking-tight text-white">{isAdmin && !isOpenMicWorkspaceSection ? 'ADMIN PANEL' : workspaceTitle}</span>
           </div>
           <div className="flex items-center gap-2">
@@ -1534,7 +1529,7 @@ function MemberOpenMicHistoryReview({ rows, komika, onNotice, onReload }: { rows
           {selectedKomikaId && <span onClick={(event) => { event.stopPropagation(); setSelectedKomikaId(''); setMemberQuery(''); }} className="rounded-lg px-2 py-1 text-xs font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700">Reset</span>}
           <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition ${memberPickerOpen ? 'rotate-180 text-blue-600' : ''}`} />
         </button>
-        {memberPickerOpen && <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_16px_40px_rgba(42,15,18,0.16)]">
+        {memberPickerOpen && <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_16px_40px_rgba(0,0,0,0.16)]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input autoFocus value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder="Cari nama komika..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />
@@ -1557,7 +1552,7 @@ function MemberOpenMicHistoryReview({ rows, komika, onNotice, onReload }: { rows
       </div>
       <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={selected?.activity_type === 'mc_internal' || selected?.activity_type === 'mc_external' ? 'Detail Riwayat MC' : 'Detail Riwayat Open Mic'} size="lg">
         {selected && <div className="space-y-4 text-sm">
-          <div className={`rounded-2xl bg-gradient-to-br p-4 text-white shadow-[0_10px_24px_rgba(235,37,57,0.18)] ${selected.status === 'rejected' ? 'from-red-700 via-red-600 to-rose-500' : 'from-blue-700 via-blue-600 to-sky-500'}`}>
+          <div className={`rounded-2xl bg-gradient-to-br p-4 text-white shadow-[0_10px_24px_rgba(24,24,27,0.18)] ${selected.status === 'rejected' ? 'from-red-700 via-red-600 to-rose-500' : 'from-blue-700 via-blue-600 to-sky-500'}`}>
             <p className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-100">{selected.activity_type === 'mc_internal' ? 'Review MC Internal' : selected.activity_type === 'mc_external' ? 'Review MC Eksternal' : 'Review jam terbang member'}</p>
             <div className="mt-1 flex items-start justify-between gap-3"><div><h4 className="text-lg font-black">{komikaById.get(selected.komika_id)?.stage_name ?? selected.komika_id}</h4><p className="mt-0.5 text-xs text-blue-100">{selected.title} · {selected.organizer_name}</p></div><span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase">{selected.status}</span></div>
           </div>
@@ -1684,7 +1679,7 @@ function ApplicationsView({ community, loading, onNotice, onReload, initialAppli
               <a href={buildCommunityWhatsAppLink(viewApplication)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#16a34a] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#15803d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2" aria-label="Konfirmasi via WhatsApp"><MessageCircle className="h-4 w-4" /> Konfirmasi via WhatsApp</a>
               <div className="grid grid-cols-2 gap-2">
                 {viewApplication.status !== 'rejected' && <button type="button" onClick={() => void updateStatus(viewApplication.id, 'rejected')} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#dc2626] px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#b91c1c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"><X className="h-4 w-4" /> Tolak</button>}
-                {viewApplication.status !== 'approved' && <button type="button" onClick={() => void updateStatus(viewApplication.id, 'approved')} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#eb2539] px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#d81d30] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"><Check className="h-4 w-4" /> Setujui</button>}
+                {viewApplication.status !== 'approved' && <button type="button" onClick={() => void updateStatus(viewApplication.id, 'approved')} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#18181B] px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#27272A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"><Check className="h-4 w-4" /> Setujui</button>}
               </div>
               {viewApplication.status !== 'pending' && <button type="button" onClick={() => void updateStatus(viewApplication.id, 'pending')} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"><Clock3 className="h-4 w-4" /> Kembalikan ke Pending</button>}
               <button type="button" onClick={() => void deleteApplication(viewApplication)} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#b91c1c] bg-white px-3 py-2 text-xs font-bold text-[#991b1b] transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2"><Trash2 className="h-4 w-4" /> Hapus Pendaftar</button>
@@ -1698,7 +1693,7 @@ function ApplicationsView({ community, loading, onNotice, onReload, initialAppli
 
 function SummaryDashboardCard({ title, icon: Icon, onInfo, children }: { title: string; icon: typeof BarChart3; onInfo: () => void; children: React.ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col rounded-[18px] border border-blue-800 bg-gradient-to-br from-blue-700 to-blue-800 p-3 text-white shadow-[0_6px_16px_rgba(216,29,48,0.2)] sm:p-3.5">
+    <section className="flex min-w-0 flex-col rounded-[18px] border border-blue-800 bg-gradient-to-br from-blue-700 to-blue-800 p-3 text-white shadow-[0_6px_16px_rgba(24,24,27,0.2)] sm:p-3.5">
       <div className="mb-2 flex min-w-0 items-center gap-2">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white shadow-sm"><Icon className="h-4 w-4" /></span>
         <h2 className="min-w-0 flex-1 text-[15px] font-extrabold leading-tight text-white sm:text-base">{title}</h2>
@@ -1750,7 +1745,7 @@ function Dashboard({ openMics, events, komika, registrations, memberHistory, tic
   };
   const rankingRewardWhatsAppLink = (phone: string | null | undefined, name: string, rank: number, count: number) => {
     if (!phone || !normalizeWhatsappNumber(phone)) return null;
-    const message = `Halo, *${name}*! 👋\n\nSelamat! 🎉 Kamu berhasil meraih *Ranking ${rank}* dengan total *${count} kali Open Mic* di Standupindo Serang pada season *${rankingSeasonYear}*.\n\nTerima kasih sudah terus menjadi bagian dari perjalanan dan perkembangan komunitas Standupindo Serang.\n\nSebagai bentuk apresiasi atas konsistensi dan partisipasimu, kamu berhak mendapatkan reward dari Standupindo Serang.\n\nSilakan balas pesan ini untuk informasi lebih lanjut mengenai reward yang bisa kamu dapatkan, ya!\n\nTerus berkarya dan sampai jumpa di panggung berikutnya! 🎤`;
+    const message = `Halo, *${name}*! 👋\n\nSelamat! 🎉 Kamu berhasil meraih *Ranking ${rank}* dengan total *${count} kali Open Mic* di Standupindo Pandeglang pada season *${rankingSeasonYear}*.\n\nTerima kasih sudah terus menjadi bagian dari perjalanan dan perkembangan komunitas Standupindo Pandeglang.\n\nSebagai bentuk apresiasi atas konsistensi dan partisipasimu, kamu berhak mendapatkan reward dari Standupindo Pandeglang.\n\nSilakan balas pesan ini untuk informasi lebih lanjut mengenai reward yang bisa kamu dapatkan, ya!\n\nTerus berkarya dan sampai jumpa di panggung berikutnya! 🎤`;
     return waLink(phone, message);
   };
   const memberJoinTime = (member: Komika) => {
@@ -1934,20 +1929,20 @@ function Dashboard({ openMics, events, komika, registrations, memberHistory, tic
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <section className="relative isolate min-h-[132px] overflow-hidden rounded-2xl border border-[#bd525d] bg-gradient-to-r from-[#7f232c] via-[#9b313c] to-[#c04753] text-white shadow-[0_10px_26px_rgba(127,35,44,0.2)] sm:min-h-[152px]">
+      <section className="relative isolate min-h-[132px] overflow-hidden rounded-2xl border border-[#D4A72C]/40 bg-gradient-to-r from-[#09090B] via-[#18181B] to-[#292929] text-white shadow-[0_10px_26px_rgba(0,0,0,0.28)] sm:min-h-[152px]">
         {adminPhoto
           ? <img src={adminPhoto} alt={`Foto profil ${adminName}`} className="absolute right-0 top-[8%] h-[84%] w-[38%] object-cover object-top [mask-image:linear-gradient(90deg,transparent_0%,black_32%,black_100%),linear-gradient(180deg,transparent_0%,black_12%,black_88%,transparent_100%)] [mask-composite:intersect] [-webkit-mask-image:linear-gradient(90deg,transparent_0%,black_32%,black_100%),linear-gradient(180deg,transparent_0%,black_12%,black_88%,transparent_100%)] [-webkit-mask-composite:source-in] sm:inset-y-0 sm:top-0 sm:h-full sm:w-[40%] sm:[mask-image:linear-gradient(90deg,transparent_0%,black_28%,black_100%)] sm:[-webkit-mask-image:linear-gradient(90deg,transparent_0%,black_28%,black_100%)]" />
-          : <div className="absolute inset-y-0 right-0 flex w-[34%] items-center justify-center text-blue-100/35 sm:w-[40%]"><UserRound className="h-20 w-20 sm:h-24 sm:w-24" /></div>}
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,#23447f_0%,rgba(155,49,60,0.97)_48%,rgba(155,49,60,0.78)_68%,rgba(155,49,60,0.24)_86%,transparent_100%)]" />
-        {adminPhoto && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[38%] bg-[linear-gradient(180deg,rgba(127,35,44,0.52)_0%,rgba(127,35,44,0.12)_24%,transparent_50%,rgba(127,35,44,0.64)_100%)] sm:w-[40%]" />}
+          : <div className="absolute inset-y-0 right-0 flex w-[34%] items-center justify-center text-[#FDE68A]/35 sm:w-[40%]"><UserRound className="h-20 w-20 sm:h-24 sm:w-24" /></div>}
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,#09090B_0%,rgba(24,24,27,0.97)_48%,rgba(41,41,41,0.78)_68%,rgba(41,41,41,0.24)_86%,transparent_100%)]" />
+        {adminPhoto && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[38%] bg-[linear-gradient(180deg,rgba(24,24,27,0.52)_0%,rgba(24,24,27,0.12)_24%,transparent_50%,rgba(24,24,27,0.64)_100%)] sm:w-[40%]" />}
         <div className="relative z-10 flex max-w-[74%] flex-col justify-center p-4 sm:max-w-[66%] sm:p-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-100 sm:text-xs">Admin Penuh / Superadmin</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#FDE68A] sm:text-xs">Admin Penuh / Superadmin</p>
           <h2 className="mt-1 flex min-w-0 items-center gap-1.5 truncate text-xl font-black leading-tight sm:text-2xl"><Crown className="h-5 w-5 shrink-0 fill-amber-300 text-amber-100 sm:h-6 sm:w-6" aria-hidden="true" />{adminName}</h2>
-          <p className="mt-0.5 max-w-full truncate text-[10px] font-semibold text-blue-50 sm:text-xs">{settings.site_name}</p>
+          <p className="mt-0.5 max-w-full truncate text-[10px] font-semibold text-white/85 sm:text-xs">{settings.site_name}</p>
           <div className="mt-3 border-t border-white/25 pt-2.5">
             <p className="text-xs font-extrabold leading-snug text-white sm:text-sm">Selamat datang kembali, Yang Mulia!</p>
-            <p className="mt-1.5 text-[10px] font-medium leading-relaxed text-blue-50 sm:text-xs">
-              Sang Pemegang Kendali Tertinggi Standupindo Serang, Maharaja Agung Dunia Komedi, Penguasa Mutlak Dasbor Organisasi, serta Pemegang Hak Istimewa atas segala keputusan penting.
+            <p className="mt-1.5 text-[10px] font-medium leading-relaxed text-white/85 sm:text-xs">
+              Sang Pemegang Kendali Tertinggi Standupindo Pandeglang, Maharaja Agung Dunia Komedi, Penguasa Mutlak Dasbor Organisasi, serta Pemegang Hak Istimewa atas segala keputusan penting.
             </p>
             <p className="mt-1.5 text-[10px] font-bold text-white sm:text-xs">Seluruh sistem siap menerima titah Anda.</p>
           </div>
@@ -1964,9 +1959,9 @@ function Dashboard({ openMics, events, komika, registrations, memberHistory, tic
             { label: 'Gabung Komunitas', section: 'applications' as const, icon: UserPlus },
             { label: 'Settings', section: 'settings' as const, icon: Settings },
           ]).map(({ label, section, icon: Icon }) => (
-            <button key={section} type="button" onClick={() => onNavigate(section)} className="group flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-blue-100 bg-white px-1.5 py-2 text-center text-slate-800 shadow-[0_4px_10px_rgba(235,37,57,0.07)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50/50 hover:shadow-[0_8px_16px_rgba(235,37,57,0.13)] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-[0_3px_8px_rgba(235,37,57,0.28)] ring-2 ring-blue-100 transition duration-200 group-hover:scale-105 group-hover:ring-blue-200"><Icon className="h-5 w-5" /></span>
-              <span className="max-w-full text-[10px] font-bold leading-tight transition-colors group-hover:text-blue-800 sm:text-[11px]">{label}</span>
+            <button key={section} type="button" onClick={() => onNavigate(section)} className="group flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-2 text-center text-slate-800 shadow-[0_4px_10px_rgba(24,24,27,0.07)] transition duration-200 hover:-translate-y-0.5 hover:border-[#D4A72C] hover:bg-[#FFFBEB] hover:shadow-[0_8px_16px_rgba(24,24,27,0.13)] active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A72C]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#18181B] to-[#3F3F46] text-[#FDE68A] shadow-[0_3px_8px_rgba(24,24,27,0.28)] ring-2 ring-[#D4A72C]/30 transition duration-200 group-hover:scale-105 group-hover:ring-[#D4A72C]/60"><Icon className="h-5 w-5" /></span>
+              <span className="max-w-full text-[10px] font-bold leading-tight transition-colors group-hover:text-[#614405] sm:text-[11px]">{label}</span>
             </button>
           ))}
         </div>
@@ -2068,12 +2063,12 @@ function Dashboard({ openMics, events, komika, registrations, memberHistory, tic
       </section>
       <section aria-labelledby="admin-open-mic-activity-title" className="space-y-3">
         {loading ? (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(42,15,18,0.07)]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(0,0,0,0.07)]">
             <div className="h-16 skeleton !rounded-none" />
             <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4"><div className="h-40 skeleton" /><div className="h-40 skeleton" /></div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(42,15,18,0.07)]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(0,0,0,0.07)]">
             <div className="flex items-start gap-2.5 bg-blue-700 px-3.5 py-3 text-white sm:px-4">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20"><Mic className="h-4 w-4" /></span>
               <div className="min-w-0">
@@ -2089,7 +2084,7 @@ function Dashboard({ openMics, events, komika, registrations, memberHistory, tic
             { title: 'Paling Aktif', rows: mostActiveMembers, color: 'blue' },
             { title: 'Perlu Didorong', rows: leastActiveMembers, color: 'slate' },
           ] as const).map(({ title, rows, color }) => (
-            <div key={title} className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_2px_8px_rgba(42,15,18,0.05)]">
+            <div key={title} className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
               <div className={`flex items-center justify-between gap-2 px-4 py-3 text-white ${color === 'blue' ? 'bg-blue-700' : 'bg-slate-700'}`}>
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/20">
@@ -2136,12 +2131,12 @@ function Dashboard({ openMics, events, komika, registrations, memberHistory, tic
       </section>
       <section aria-labelledby="admin-external-open-mic-activity-title" className="space-y-3">
         {loading ? (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(42,15,18,0.07)]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(0,0,0,0.07)]">
             <div className="h-16 skeleton !rounded-none" />
             <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4"><div className="h-36 skeleton" /><div className="h-36 skeleton" /></div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(42,15,18,0.07)]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_14px_rgba(0,0,0,0.07)]">
             <div className="flex items-start gap-2.5 bg-slate-900 px-3.5 py-3 text-white sm:px-4">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20"><Building2 className="h-4 w-4" /></span>
               <div className="min-w-0">
@@ -2151,7 +2146,7 @@ function Dashboard({ openMics, events, komika, registrations, memberHistory, tic
             </div>
             <div className="grid gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4">
             {externalRankingSections.map(({ title, subtitle, rows, icon, color }) => (
-              <div key={title} className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_2px_8px_rgba(42,15,18,0.05)]">
+              <div key={title} className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
                 <div className={`flex min-h-[62px] items-center justify-between gap-2 px-3 py-2.5 text-white ${color === 'indigo' ? 'bg-indigo-700' : 'bg-blue-700'}`}>
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25">{icon}</span>
@@ -2421,7 +2416,7 @@ function OpenMicFilterDropdown({ openMics, value, onChange, allLabel }: { openMi
       <span className="min-w-0 truncate text-sm font-medium text-slate-800">{selectedLabel}</span>
       <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180 text-blue-700' : ''}`} />
     </button>
-    {open && <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_30px_rgba(42,15,18,0.16)]" role="listbox">
+    {open && <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.16)]" role="listbox">
       <div className="relative mb-1.5"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} className="input-field h-10 pl-9 text-sm" placeholder="Cari Open Mic..." aria-label="Cari Open Mic" /></div>
       <button type="button" onClick={() => { onChange('all'); setQuery(''); setOpen(false); }} className={`flex w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold ${value === 'all' ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`}>{allLabel}</button>
       {visibleOpenMics.map((openMic) => <button type="button" key={openMic.id} onClick={() => { onChange(openMic.id); setQuery(''); setOpen(false); }} className={`flex w-full flex-col rounded-xl px-3 py-2 text-left transition ${value === openMic.id ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`} role="option" aria-selected={value === openMic.id}><span className="truncate text-sm font-semibold">{openMic.title}</span><span className="truncate text-[11px] text-slate-500">{formatDate(openMic.date)} · {openMic.venue}</span></button>)}
@@ -2469,7 +2464,7 @@ function buildPerformerThankYouMessage(row: OpenMicRegistration, completedOpenMi
   const lines = [
     `Halo Kak *${row.stage_name || row.full_name}* 👋`,
     '',
-    `Terima kasih sudah tampil di *${completedOpenMic.title}* pada *${formatDate(completedOpenMic.date)} pukul ${completedOpenMic.time} WIB* di *${completedOpenMic.venue}*. Ini adalah Open Mic Kak *${row.stage_name || row.full_name}* ke-*${appearanceNumber}* di Standupindo Serang. Senang bisa berbagi panggung dan tawa bersama Kakak! 🎤`,
+    `Terima kasih sudah tampil di *${completedOpenMic.title}* pada *${formatDate(completedOpenMic.date)} pukul ${completedOpenMic.time} WIB* di *${completedOpenMic.venue}*. Ini adalah Open Mic Kak *${row.stage_name || row.full_name}* ke-*${appearanceNumber}* di Standupindo Pandeglang. Senang bisa berbagi panggung dan tawa bersama Kakak! 🎤`,
     '',
   ];
   if (nextOpenMic) {
@@ -2482,7 +2477,7 @@ function buildPerformerThankYouMessage(row: OpenMicRegistration, completedOpenMi
   } else {
     lines.push('Jangan lupa ikuti info Open Mic terbaru dan sampai ketemu di panggung berikutnya! 🙌');
   }
-  lines.push('', 'Terima kasih,', 'Standupindo Serang');
+  lines.push('', 'Terima kasih,', 'Standupindo Pandeglang');
   return lines.join('\n');
 }
 
@@ -2940,7 +2935,7 @@ function PolishedOpenMicRosterView({ mode, openMics, registrations, komika, load
                   <div className="divide-y divide-slate-100 border-b-2 border-dashed border-slate-300 bg-amber-50/20">
                     {hosts.map((host) => {
                       const member = Array.isArray(host.komika) ? host.komika[0] : host.komika;
-                      const community = allRows.find((row) => row.komika_id === host.komika_id)?.community?.trim() || 'Standupindo Serang';
+                      const community = allRows.find((row) => row.komika_id === host.komika_id)?.community?.trim() || 'Standupindo Pandeglang';
                       const mcAppearanceNumber = isPerformerView && folder === 'completed'
                         ? getMcAppearanceNumber(host, openMic, rosterHosts, openMics)
                         : null;
@@ -2954,7 +2949,7 @@ function PolishedOpenMicRosterView({ mode, openMics, registrations, komika, load
                             </div>
                             <p className="truncate text-xs text-slate-500">{community}</p>
                           </div>
-                          {mcAppearanceNumber !== null && <span className="flex h-10 min-w-[3.25rem] shrink-0 flex-col items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 px-2 text-emerald-800" title={`Penugasan MC ke-${mcAppearanceNumber} di Standupindo Serang`}><span className="text-sm font-extrabold leading-none">{mcAppearanceNumber}</span><span className="mt-0.5 text-[9px] font-bold uppercase tracking-wide">Kali</span></span>}
+                          {mcAppearanceNumber !== null && <span className="flex h-10 min-w-[3.25rem] shrink-0 flex-col items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 px-2 text-emerald-800" title={`Penugasan MC ke-${mcAppearanceNumber} di Standupindo Pandeglang`}><span className="text-sm font-extrabold leading-none">{mcAppearanceNumber}</span><span className="mt-0.5 text-[9px] font-bold uppercase tracking-wide">Kali</span></span>}
                           {!isPerformerView && <div className="flex shrink-0 items-center gap-1">
                             <button type="button" onClick={() => {
                               initialHostEditIdRef.current = host.id;
@@ -2982,7 +2977,7 @@ function PolishedOpenMicRosterView({ mode, openMics, registrations, komika, load
                           {isPerformerView && folder === 'completed' && row.community && <span className="mt-0.5 inline-flex max-w-full truncate rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold leading-4 text-slate-600 ring-1 ring-slate-200">{row.community}</span>}
                           <p className="truncate text-xs text-slate-500">{row.full_name} · {row.registration_id}</p>
                         </div>
-                        {isPerformerView && folder === 'completed' && <span className="flex h-10 min-w-[3.25rem] shrink-0 flex-col items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 px-2 text-emerald-800" title={`Penampilan ke-${appearanceNumber} di Standupindo Serang`}><span className="text-sm font-extrabold leading-none">{appearanceNumber}</span><span className="mt-0.5 text-[9px] font-bold uppercase tracking-wide">Kali</span></span>}
+                        {isPerformerView && folder === 'completed' && <span className="flex h-10 min-w-[3.25rem] shrink-0 flex-col items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 px-2 text-emerald-800" title={`Penampilan ke-${appearanceNumber} di Standupindo Pandeglang`}><span className="text-sm font-extrabold leading-none">{appearanceNumber}</span><span className="mt-0.5 text-[9px] font-bold uppercase tracking-wide">Kali</span></span>}
                         {isPerformerView && folder === 'completed' && row.whatsapp && <a href={waLink(row.whatsapp, buildPerformerThankYouMessage(row, openMic, nextOpenMic, appearanceNumber ?? getPerformerAppearanceNumber(row, openMic, registrations, openMics)))} target="_blank" rel="noopener noreferrer" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white shadow-sm transition hover:bg-[#20bd5a] active:scale-95" aria-label={`Kirim ucapan terima kasih kepada ${row.stage_name || row.full_name} via WhatsApp`} title="Kirim ucapan terima kasih via WhatsApp"><MessageCircle className="h-5 w-5" /></a>}
                         {!isPerformerView && <div className="flex shrink-0 items-center gap-1">
                           <button type="button" onClick={() => setPendingAction({ row, type: isConfirmed ? 'reject' : 'confirm' })} className={`flex h-9 w-9 items-center justify-center rounded-lg ${isConfirmed ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`} title={isConfirmed ? 'Tolak pendaftar' : 'Konfirmasi pendaftar'} aria-label={isConfirmed ? 'Tolak pendaftar' : 'Konfirmasi pendaftar'}>{isConfirmed ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}</button>
@@ -3056,7 +3051,7 @@ function PolishedOpenMicRosterView({ mode, openMics, registrations, komika, load
                 <label className="label-field" htmlFor="p-komika-search">Cari Anggota Komika</label>
                 <Search className="absolute left-3 top-[2.65rem] h-4 w-4 text-slate-400" />
                 <input id="p-komika-search" value={komikaSearch} onFocus={() => setKomikaSearchFocused(true)} onBlur={() => setTimeout(() => setKomikaSearchFocused(false), 150)} onChange={(event) => { setKomikaSearch(event.target.value); setCreateForm({ ...createForm, komika_id: '' }); }} className="input-field pl-10" placeholder="Ketik nama atau stage name" autoComplete="off" />
-                {komikaSearchFocused && <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg">{komika.filter((item) => `${item.full_name} ${item.stage_name}`.toLowerCase().includes(komikaSearch.trim().toLowerCase())).map((item) => <button key={item.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setCreateForm({ komika_id: item.id, full_name: item.full_name, stage_name: item.stage_name, community: 'Standupindo Serang', instagram: formatInstagramHandle(item.instagram_url ?? ''), whatsapp: item.whatsapp ?? '', notes: '' }); setKomikaSearch(''); setKomikaSearchFocused(false); }} className="flex min-h-12 w-full flex-col items-start justify-center rounded-lg px-3 py-2 text-left hover:bg-blue-50"><span className="text-sm font-bold text-slate-900">{item.full_name}</span><span className="text-xs text-slate-500">{item.stage_name}</span></button>)}</div>}
+                {komikaSearchFocused && <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg">{komika.filter((item) => `${item.full_name} ${item.stage_name}`.toLowerCase().includes(komikaSearch.trim().toLowerCase())).map((item) => <button key={item.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setCreateForm({ komika_id: item.id, full_name: item.full_name, stage_name: item.stage_name, community: 'Standupindo Pandeglang', instagram: formatInstagramHandle(item.instagram_url ?? ''), whatsapp: item.whatsapp ?? '', notes: '' }); setKomikaSearch(''); setKomikaSearchFocused(false); }} className="flex min-h-12 w-full flex-col items-start justify-center rounded-lg px-3 py-2 text-left hover:bg-blue-50"><span className="text-sm font-bold text-slate-900">{item.full_name}</span><span className="text-xs text-slate-500">{item.stage_name}</span></button>)}</div>}
                 {createForm.komika_id && <p className="mt-1 text-xs font-semibold text-green-700">Terpilih: {createForm.full_name} — {createForm.stage_name}</p>}
               </div>
             )}
@@ -3447,7 +3442,7 @@ function RegistrantsView({ openMicId, komika, onBack, initialRegistrationId }: {
       )}
 
       <div className="print-sheet thermal-registration-sheet">
-        <div className="print-brand">        <img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Serang" /><div><h1>{openMic?.title ?? 'Open Mic'}</h1><p>{openMic ? `${openMic.venue} · ${formatDate(openMic.date)} · ${openMic.time} WIB` : ''}</p></div></div>
+        <div className="print-brand">        <img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Pandeglang" /><div><h1>{openMic?.title ?? 'Open Mic'}</h1><p>{openMic ? `${openMic.venue} · ${formatDate(openMic.date)} · ${openMic.time} WIB` : ''}</p></div></div>
         <table>
           <thead><tr><th className="print-check">Cek</th><th>No.</th><th>Nama</th><th>Nama Panggung</th><th>Komunitas</th><th>Catatan</th></tr></thead>
           <tbody>{printRows.map((row, index) => <tr key={row.id}><td className="print-check">□</td><td>{index + 1}</td><td>{row.full_name}</td><td>{row.stage_name}</td><td>{row.community || 'Umum'}</td><td>{row.notes || ''}</td></tr>)}</tbody>
@@ -3513,7 +3508,7 @@ function RegistrantsView({ openMicId, komika, onBack, initialRegistrationId }: {
                 <button type="button" onClick={() => setManualMode('member')} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${manualMode === 'member' ? 'border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-100' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200'}`}>Anggota Komika</button>
               </div>
             </div>
-            {manualMode === 'member' && <div className="relative sm:col-span-2"><label className="label-field" htmlFor="manual-komika-search">Cari Anggota Komika</label><Search className="absolute left-3 top-[2.65rem] h-4 w-4 text-slate-400" /><input id="manual-komika-search" value={komikaSearch} onFocus={() => setKomikaSearchFocused(true)} onBlur={() => setTimeout(() => setKomikaSearchFocused(false), 150)} onChange={(e) => { setKomikaSearch(e.target.value); setManualForm({ ...manualForm, komika_id: '' }); }} className="input-field pl-10" placeholder="Ketik nama atau stage name" autoComplete="off" />{komikaSearchFocused && <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg">{matchingKomika.length > 0 ? matchingKomika.map((selected) => <button key={selected.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setManualForm({ ...manualForm, komika_id: selected.id, full_name: selected.full_name, stage_name: selected.stage_name, community: 'Standupindo Serang', instagram: formatInstagramHandle(selected.instagram_url ?? ''), whatsapp: selected.whatsapp ?? '' }); setKomikaSearch(''); setKomikaSearchFocused(false); }} className="flex min-h-12 w-full flex-col items-start justify-center rounded-lg px-3 py-2.5 text-left transition hover:bg-blue-50"><span className="text-sm font-bold text-slate-900">{selected.full_name}</span><span className="text-xs text-slate-500">{selected.stage_name}</span></button>) : <p className="px-3 py-3 text-sm text-slate-500">Anggota tidak ditemukan.</p>}</div>}{manualForm.komika_id && <p className="mt-1.5 text-xs font-semibold text-green-700">Terpilih: {manualForm.full_name} — {manualForm.stage_name}</p>}</div>}
+            {manualMode === 'member' && <div className="relative sm:col-span-2"><label className="label-field" htmlFor="manual-komika-search">Cari Anggota Komika</label><Search className="absolute left-3 top-[2.65rem] h-4 w-4 text-slate-400" /><input id="manual-komika-search" value={komikaSearch} onFocus={() => setKomikaSearchFocused(true)} onBlur={() => setTimeout(() => setKomikaSearchFocused(false), 150)} onChange={(e) => { setKomikaSearch(e.target.value); setManualForm({ ...manualForm, komika_id: '' }); }} className="input-field pl-10" placeholder="Ketik nama atau stage name" autoComplete="off" />{komikaSearchFocused && <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg">{matchingKomika.length > 0 ? matchingKomika.map((selected) => <button key={selected.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { setManualForm({ ...manualForm, komika_id: selected.id, full_name: selected.full_name, stage_name: selected.stage_name, community: 'Standupindo Pandeglang', instagram: formatInstagramHandle(selected.instagram_url ?? ''), whatsapp: selected.whatsapp ?? '' }); setKomikaSearch(''); setKomikaSearchFocused(false); }} className="flex min-h-12 w-full flex-col items-start justify-center rounded-lg px-3 py-2.5 text-left transition hover:bg-blue-50"><span className="text-sm font-bold text-slate-900">{selected.full_name}</span><span className="text-xs text-slate-500">{selected.stage_name}</span></button>) : <p className="px-3 py-3 text-sm text-slate-500">Anggota tidak ditemukan.</p>}</div>}{manualForm.komika_id && <p className="mt-1.5 text-xs font-semibold text-green-700">Terpilih: {manualForm.full_name} — {manualForm.stage_name}</p>}</div>}
             <div><label className="label-field" htmlFor="manual-full-name">Nama Lengkap</label><input id="manual-full-name" required value={manualForm.full_name} onChange={(e) => setManualForm({ ...manualForm, full_name: e.target.value })} className="input-field" placeholder="Nama lengkap" /></div>
             <div><label className="label-field" htmlFor="manual-stage-name">Stage Name</label><input id="manual-stage-name" required value={manualForm.stage_name} onChange={(e) => setManualForm({ ...manualForm, stage_name: e.target.value })} className="input-field" placeholder="Nama panggung" /></div>
             <div><label className="label-field" htmlFor="manual-community">Komunitas</label><input id="manual-community" value={manualForm.community} onChange={(e) => setManualForm({ ...manualForm, community: e.target.value })} className="input-field" placeholder="Opsional" /></div>
@@ -3567,7 +3562,7 @@ function buildEventParticipantWhatsAppLink(whatsapp: string, participant: EventP
   if (!digits) return '#';
   const normalized = digits.startsWith('0') ? '62' + digits.slice(1) : digits.startsWith('62') ? digits : '62' + digits;
   const statusText = status === 'approved' ? 'disetujui' : status === 'rejected' ? 'belum dapat disetujui' : 'sedang ditinjau';
-  const message = `Halo ${participant.full_name}, pendaftaran kamu untuk event ${eventTitle} dengan nomor ${participant.registration_id} ${statusText}.\n\n${status === 'approved' ? 'Selamat, kamu resmi terdaftar sebagai peserta. Mohon simpan nomor pendaftaran ini dan tunggu informasi berikutnya dari panitia.' : status === 'rejected' ? 'Terima kasih sudah mendaftar. Untuk informasi lebih lanjut, silakan balas pesan ini.' : 'Admin akan menghubungi kamu kembali setelah proses peninjauan selesai.'}\n\nTerima kasih.\nStandupindo Serang`;
+  const message = `Halo ${participant.full_name}, pendaftaran kamu untuk event ${eventTitle} dengan nomor ${participant.registration_id} ${statusText}.\n\n${status === 'approved' ? 'Selamat, kamu resmi terdaftar sebagai peserta. Mohon simpan nomor pendaftaran ini dan tunggu informasi berikutnya dari panitia.' : status === 'rejected' ? 'Terima kasih sudah mendaftar. Untuk informasi lebih lanjut, silakan balas pesan ini.' : 'Admin akan menghubungi kamu kembali setelah proses peninjauan selesai.'}\n\nTerima kasih.\nStandupindo Pandeglang`;
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
@@ -3576,7 +3571,7 @@ function buildCommunityWhatsAppLink(application: CommunityApplication, status?: 
   const digits = application.whatsapp.replace(/\D/g, '');
   if (!digits) return '#';
   const normalized = digits.startsWith('0') ? '62' + digits.slice(1) : digits.startsWith('62') ? digits : '62' + digits;
-  const message = `Halo ${application.full_name}, pendaftaran kamu untuk bergabung ke Komunitas Standupindo Serang telah disetujui admin.\n\nAdmin akan mengirimkan informasi grup WhatsApp komunitas secara terpisah.\n\nTerima kasih.\nStandupindo Serang`;
+  const message = `Halo ${application.full_name}, pendaftaran kamu untuk bergabung ke Komunitas Standupindo Pandeglang telah disetujui admin.\n\nAdmin akan mengirimkan informasi grup WhatsApp komunitas secara terpisah.\n\nTerima kasih.\nStandupindo Pandeglang`;
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
@@ -3584,7 +3579,7 @@ function buildCommunityContactWhatsAppLink(application: CommunityApplication): s
   const digits = application.whatsapp.replace(/\D/g, '');
   if (!digits) return '#';
   const normalized = digits.startsWith('0') ? '62' + digits.slice(1) : digits.startsWith('62') ? digits : '62' + digits;
-  const message = `Halo ${application.full_name}, saya admin Standupindo Serang. Kami menghubungi terkait pendaftaran Gabung Komunitas kamu. Terima kasih.`;
+  const message = `Halo ${application.full_name}, saya admin Standupindo Pandeglang. Kami menghubungi terkait pendaftaran Gabung Komunitas kamu. Terima kasih.`;
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
@@ -3618,7 +3613,7 @@ function getAdminFieldPlaceholder(key: string): string | undefined {
     full_name: 'Contoh: Budi Santoso', stage_name: 'Contoh: Budi Ngakak', whatsapp: 'Contoh: 082212345678', joined_at: 'Contoh: September 2026',
     instagram_url: 'Contoh: @budi.ngakak', tiktok_url: 'Contoh: @budingakak', youtube_url: 'Contoh: https://youtube.com/@budingakak',
     bio: 'Contoh: Komika dengan materi observasi sehari-hari.', specialties: 'Contoh: Komika, Penulis, MC/Host', title: 'Contoh: Comedy Night #02',
-    venue: 'Contoh: Aula Serbaguna Serang', location: 'Contoh: Kota Serang, Banten', maps_url: 'Contoh: https://maps.google.com/...', capacity: 'Contoh: 10', time: 'Contoh: 19.00',
+    venue: 'Contoh: Aula Serbaguna Pandeglang', location: 'Contoh: Kabupaten Pandeglang, Banten', maps_url: 'Contoh: https://maps.google.com/...', capacity: 'Contoh: 10', time: 'Contoh: 19.00',
   };
   return placeholders[key];
 }
@@ -3815,7 +3810,7 @@ function EventParticipantsView({ eventId, onBack, initialParticipantId }: { even
         <div className="space-y-3 lg:hidden">{filtered.map((row) => <div key={row.id} className="rounded-2xl bg-white p-4 shadow-soft ring-1 ring-slate-200/70"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-mono text-xs font-semibold text-blue-700">{row.registration_id}</p><p className="truncate font-bold text-slate-900">{row.full_name}</p><p className="truncate text-sm text-slate-500">{row.stage_name}</p><p className="mt-1 truncate text-xs text-slate-500">{row.community || 'Umum'} · {row.whatsapp}</p></div><div className="flex items-center gap-2"><StatusBadge status={row.status} /><button onClick={() => setViewParticipant(row)} className="rounded-lg p-2 text-slate-500 hover:bg-blue-50 hover:text-blue-700" title="Lihat Detail"><Eye className="h-4 w-4" /></button></div></div></div>)}</div>
       </>}
       <div className="print-sheet thermal-event-sheet">
-        <div className="print-brand"><img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Serang" /><div><h1>{event?.title ?? 'Event'}</h1><p>{event ? `${event.venue} · ${formatDate(event.date)} · ${event.time} WIB` : ''}</p></div></div>
+        <div className="print-brand"><img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Pandeglang" /><div><h1>{event?.title ?? 'Event'}</h1><p>{event ? `${event.venue} · ${formatDate(event.date)} · ${event.time} WIB` : ''}</p></div></div>
         <table>
           <thead><tr><th className="print-check">Cek</th><th>No.</th><th>Nama</th><th>Nama Panggung / Tim</th><th>Komunitas</th><th>Catatan</th></tr></thead>
           <tbody>{printRows.map((row, index) => <tr key={row.id}><td className="print-check">□</td><td>{index + 1}</td><td>{row.full_name}</td><td>{row.stage_name}</td><td>{row.community || 'Umum'}</td><td>{row.notes || ''}</td></tr>)}</tbody>
@@ -3824,7 +3819,7 @@ function EventParticipantsView({ eventId, onBack, initialParticipantId }: { even
       <Modal open={Boolean(viewParticipant)} onClose={() => setViewParticipant(null)} title="Detail Peserta Event" size="md">
         {viewParticipant && (
           <div className="space-y-4 text-sm">
-            <div className="rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 p-4 text-white shadow-[0_10px_24px_rgba(235,37,57,0.18)]">
+            <div className="rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 p-4 text-white shadow-[0_10px_24px_rgba(24,24,27,0.18)]">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-100">Peserta Event</p>
@@ -4068,7 +4063,7 @@ function PartnerManagement({ rows, events, partnerships, loading, onAdd, onEdit,
 
   function getPartnerWaMessage(partner: Partner) {
     const contactName = partner.contact_name?.trim() || 'Kontak';
-    return `Halo ${contactName}, apa kabar? Saya dari Standupindo Serang. Saya ingin mengajak kembali kerja sama terkait ${partner.name}. Mohon balasan jika tertarik.`;
+    return `Halo ${contactName}, apa kabar? Saya dari Standupindo Pandeglang. Saya ingin mengajak kembali kerja sama terkait ${partner.name}. Mohon balasan jika tertarik.`;
   }
 
   return (
@@ -4286,7 +4281,7 @@ function PartnerManagement({ rows, events, partnerships, loading, onAdd, onEdit,
                 <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 sm:col-span-2">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-blue-500">Penghubung Partner</p>
                   <p className="mt-1 text-sm font-semibold text-blue-800">{viewPartner.internal_pic_name}</p>
-                  <p className="mt-1 text-xs text-blue-700/80">PIC dari pihak Standupindo Serang.</p>
+                  <p className="mt-1 text-xs text-blue-700/80">PIC dari pihak Standupindo Pandeglang.</p>
                 </div>
               )}
             </div>
@@ -4335,7 +4330,7 @@ function PartnerManagement({ rows, events, partnerships, loading, onAdd, onEdit,
 
             <div className="print-sheet">
               <div className="print-brand">
-                <img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Serang" />
+                <img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Pandeglang" />
                 <div>
                   <h1>LAPORAN PARTNER - {viewPartner.name}</h1>
                   <p>{viewPartner.category}</p>
@@ -4541,7 +4536,7 @@ function KomikaManagement({ rows, attendanceCounts, externalOpenMicCounts, loadi
       </div>
 
       <div className="print-sheet komika-roster-print">
-        <div className="print-brand"><img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Serang" /><div><p className="print-kicker">STANDUPINDO SERANG</p><h1>DAFTAR KOMIKA {folder === 'archived' ? 'ARSIP' : 'AKTIF'}</h1><p>Diurutkan alfabetis berdasarkan nama panggung{search.trim() ? ` · Pencarian: ${search.trim()}` : ''}</p></div></div>
+        <div className="print-brand"><img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Pandeglang" /><div><p className="print-kicker">STANDUPINDO PANDEGLANG</p><h1>DAFTAR KOMIKA {folder === 'archived' ? 'ARSIP' : 'AKTIF'}</h1><p>Diurutkan alfabetis berdasarkan nama panggung{search.trim() ? ` · Pencarian: ${search.trim()}` : ''}</p></div></div>
         <table>
           <thead><tr><th>No.</th><th>Foto</th><th>Nama Lengkap</th><th>Nama Panggung</th><th>Spesialis</th><th>Bergabung</th><th>Status</th></tr></thead>
           <tbody>{printRows.map((row, index) => <tr key={row.id}><td>{index + 1}</td><td>{row.photo ? <img src={row.photo} alt="" style={{ width: '12mm', height: '12mm', objectFit: 'cover', borderRadius: '50%' }} /> : '-'}</td><td>{row.full_name}</td><td>{row.stage_name}</td><td>{row.specialties.join(', ') || '-'}</td><td>{row.joined_at || '-'}</td><td>{row.status === 'active' ? 'Aktif' : 'Arsip'}</td></tr>)}</tbody>
@@ -4598,7 +4593,7 @@ function KomikaManagement({ rows, attendanceCounts, externalOpenMicCounts, loadi
         ) : filteredRows.length === 0 ? (
           <div className="col-span-full"><AdminEmptyState title={search ? 'Komika tidak ditemukan.' : folder === 'archived' ? 'Belum ada Komika Archived.' : 'Belum ada Komika Aktif.'} /></div>
         ) : filteredRows.map((k) => (
-          <div key={k.id} onClick={() => setViewKomika(k)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') setViewKomika(k); }} role="button" tabIndex={0} aria-label={`Lihat detail ${k.stage_name}`} className="flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_16px_rgba(42,15,18,0.06)] transition hover:-translate-y-0.5 hover:shadow-md">
+          <div key={k.id} onClick={() => setViewKomika(k)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') setViewKomika(k); }} role="button" tabIndex={0} aria-label={`Lihat detail ${k.stage_name}`} className="flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_16px_rgba(0,0,0,0.06)] transition hover:-translate-y-0.5 hover:shadow-md">
             {k.photo ? (
               <img src={k.photo} alt={k.stage_name} className="aspect-[4/3] w-full bg-slate-100 object-cover" />
             ) : (
@@ -4762,7 +4757,7 @@ function KomikaActivityLeaderboard({ rows, sources, loading, error, onRetry }: {
   const memberRankingWhatsAppLink = (member: Komika, activity: KomikaLifetimeActivity, rank: number) => {
     if (!member.whatsapp || !normalizeWhatsappNumber(member.whatsapp)) return null;
     const periodLabel = period === 'all' ? 'sepanjang masa' : `season ${activityYear}`;
-    const message = `Halo, *${member.stage_name.trim() || member.full_name}*! 👋\n\nSelamat! 🎉 Kamu berhasil meraih *Ranking ${rank}* berdasarkan *${sortLabel}* dengan total *${activity.totalUniqueActivities} aktivitas unik* di Standupindo Serang untuk periode *${periodLabel}*.\n\nRincian aktivitasmu:\n• Open Mic internal: *${activity.openMicInternal} kali*\n• Open Mic eksternal: *${activity.openMicExternal} kali*\n• Pengalaman panggung internal: *${activity.journeyInternal} kali*\n• Pengalaman panggung eksternal: *${activity.journeyExternal} kali*\n\nTerima kasih sudah terus menjadi bagian dari perjalanan dan perkembangan komunitas Standupindo Serang.\n\nSebagai bentuk apresiasi atas konsistensi dan partisipasimu, kamu berhak mendapatkan reward dari Standupindo Serang.\n\nSilakan balas pesan ini untuk informasi lebih lanjut mengenai reward yang bisa kamu dapatkan, ya!\n\nTerus berkarya dan sampai jumpa di panggung berikutnya! 🎤`;
+    const message = `Halo, *${member.stage_name.trim() || member.full_name}*! 👋\n\nSelamat! 🎉 Kamu berhasil meraih *Ranking ${rank}* berdasarkan *${sortLabel}* dengan total *${activity.totalUniqueActivities} aktivitas unik* di Standupindo Pandeglang untuk periode *${periodLabel}*.\n\nRincian aktivitasmu:\n• Open Mic internal: *${activity.openMicInternal} kali*\n• Open Mic eksternal: *${activity.openMicExternal} kali*\n• Pengalaman panggung internal: *${activity.journeyInternal} kali*\n• Pengalaman panggung eksternal: *${activity.journeyExternal} kali*\n\nTerima kasih sudah terus menjadi bagian dari perjalanan dan perkembangan komunitas Standupindo Pandeglang.\n\nSebagai bentuk apresiasi atas konsistensi dan partisipasimu, kamu berhak mendapatkan reward dari Standupindo Pandeglang.\n\nSilakan balas pesan ini untuk informasi lebih lanjut mengenai reward yang bisa kamu dapatkan, ya!\n\nTerus berkarya dan sampai jumpa di panggung berikutnya! 🎤`;
     return waLink(member.whatsapp, message);
   };
 
@@ -4770,7 +4765,7 @@ function KomikaActivityLeaderboard({ rows, sources, loading, error, onRetry }: {
     <section aria-label="List Keaktifan Komika" className="space-y-3">
       <div className="print-sheet komika-ranking-print">
         <div className="print-brand">
-          <img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Serang" />
+          <img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Pandeglang" />
           <div>
             <p className="print-kicker">LAPORAN KEAKTIFAN KOMIKA</p>
             <h1>RANKING KOMIKA</h1>
@@ -4906,8 +4901,11 @@ function TicketOrdersPage({ orders, events, loading, onStatusChange, onDelete, a
     const popup = window.open('about:blank', '_blank');
     if (!popup) return;
 
-    const { data } = await supabase.from('ticket_orders').select('*').eq('id', order.id).maybeSingle();
-    const latestOrder = (data as TicketOrder | null) ?? order;
+    const { data } = await supabase.from('ticket_orders')
+      .select('event_id, order_number, full_name, email, whatsapp, ticket_category, quantity, total_price, notes, status')
+      .eq('id', order.id)
+      .maybeSingle();
+    const latestOrder = (data as (TicketOrderMessageData & Pick<TicketOrder, 'event_id' | 'whatsapp'>) | null) ?? order;
     const eventTitle = eventMap.get(latestOrder.event_id) ?? 'Event';
     const href = generateTicketOrderWhatsAppUrl(latestOrder.whatsapp, latestOrder, eventTitle, latestOrder.status);
     if (href === '#') {
@@ -5097,7 +5095,7 @@ function TicketOrdersPage({ orders, events, loading, onStatusChange, onDelete, a
 
           <div className="print-sheet ticket-orders-print">
             <div className="print-brand">
-              <img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Serang" />
+              <img src={settings.logo_url || LOGO_URL} alt="Logo Standupindo Pandeglang" />
               <div>
                 <h1>DATA PENONTON</h1>
                 <p>{settings.site_name} · {selectedEventTitle} · {selectedStatusTitle}</p>
@@ -5268,7 +5266,7 @@ function EvaluatorAssignmentView({ openMics, komika, assignments, currentUserId,
               </div>
               {openMicPickerOpen && scope === 'selected' && <>
                 <button type="button" className="fixed inset-0 z-20 cursor-default" onClick={() => setOpenMicPickerOpen(false)} aria-label="Tutup pilihan Open Mic" />
-                <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_16px_36px_rgba(42,15,18,0.18)]">
+                <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_16px_36px_rgba(0,0,0,0.18)]">
                   {filteredOpenMics.map((mic) => <button key={mic.id} type="button" onClick={() => { setOpenMicId(mic.id); setOpenMicSearch(''); setOpenMicPickerOpen(false); }} className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${mic.id === openMicId ? 'bg-blue-700 text-white' : 'text-slate-800 hover:bg-slate-100'}`}>{mic.title}{mic.id === openMicId && <Check className="h-4 w-4 shrink-0 text-white" />}</button>)}
                   {filteredOpenMics.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">Open Mic tidak ditemukan.</p>}
                 </div>
@@ -5296,7 +5294,7 @@ function EvaluatorAssignmentView({ openMics, komika, assignments, currentUserId,
               </div>
               {evaluatorPickerOpen && <>
                 <button type="button" className="fixed inset-0 z-20 cursor-default" onClick={() => setEvaluatorPickerOpen(false)} aria-label="Tutup pilihan evaluator" />
-                <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_16px_36px_rgba(42,15,18,0.18)]">
+                <div className="absolute left-0 right-0 top-full z-30 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_16px_36px_rgba(0,0,0,0.18)]">
                   {filteredEvaluatorProfiles.map((profile) => <button key={profile.id} type="button" onClick={() => { setEvaluatorUserId(profile.user_id ?? ''); setEvaluatorSearch(''); setEvaluatorPickerOpen(false); }} className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${profile.user_id === evaluatorUserId ? 'bg-blue-700 text-white' : 'hover:bg-slate-100'}`}><span className="min-w-0"><span className={`block truncate text-sm font-bold ${profile.user_id === evaluatorUserId ? 'text-white' : 'text-slate-800'}`}>{profile.stage_name}</span><span className={`block truncate text-xs ${profile.user_id === evaluatorUserId ? 'text-blue-100' : 'text-slate-500'}`}>{profile.full_name}</span></span>{profile.user_id === evaluatorUserId && <Check className="h-4 w-4 shrink-0 text-white" />}</button>)}
                   {filteredEvaluatorProfiles.length === 0 && <p className="px-3 py-3 text-sm text-slate-500">{evaluatorProfiles.length === 0 ? 'Semua akun yang tersedia sudah terdaftar.' : 'Akun evaluator tidak ditemukan.'}</p>}
                 </div>
@@ -5436,7 +5434,7 @@ function MorePage({ onNavigate, onSignOut, ticketOrderUnreadCount, applicationUn
   }
 
   const items: { label: string; icon: typeof BarChart3; onClick: () => void; section?: Section; badge?: number; mobileOnly?: boolean }[] = [
-    ...((isAdmin || isOpenMicAdmin) ? [{ label: 'Jadwal Serang Sharing', icon: CalendarDays, onClick: () => onNavigate('ccs-schedule'), section: 'ccs-schedule' as Section }] : []),
+    ...((isAdmin || isOpenMicAdmin) ? [{ label: 'Jadwal Mortal Combud', icon: CalendarDays, onClick: () => onNavigate('ccs-schedule'), section: 'ccs-schedule' as Section }] : []),
     ...(isAdmin ? [{ label: 'Riwayat Member', icon: History, onClick: () => onNavigate('open-mic-history'), section: 'open-mic-history' as Section }] : []),
     ...(isAdmin ? [{ label: 'Annual Recap', icon: BarChart3, onClick: () => onNavigate('annual-recap'), section: 'annual-recap' as Section, mobileOnly: true }] : []),
     ...(isTicketAdmin ? [{ label: 'Informasi Pembayaran', icon: TicketIcon, onClick: () => onNavigate('payment-info'), section: 'payment-info' as Section }] : []),
@@ -5458,7 +5456,7 @@ function MorePage({ onNavigate, onSignOut, ticketOrderUnreadCount, applicationUn
       label: 'Komunitas',
       items: [
         { label: 'Ranking Komika Terajin Open Mic', icon: Trophy, section: 'home-ranking' },
-        { label: 'Jadwal Serang Sharing', icon: CalendarDays, section: 'ccs-schedule' },
+        { label: 'Jadwal Mortal Combud', icon: CalendarDays, section: 'ccs-schedule' },
         { label: 'Gabung Komunitas', icon: UserPlus, section: 'applications', badge: applicationUnreadCount },
       ],
     },
@@ -5530,7 +5528,7 @@ function MorePage({ onNavigate, onSignOut, ticketOrderUnreadCount, applicationUn
         titleEyebrow="Akun admin"
         ariaLabel="Konfirmasi keluar akun admin"
         size="sm"
-        panelClassName="!max-w-[26rem] !rounded-[1.75rem] !border-blue-700 !shadow-[0_28px_80px_rgba(42,15,18,0.28)]"
+        panelClassName="!max-w-[26rem] !rounded-[1.75rem] !border-blue-700 !shadow-[0_28px_80px_rgba(0,0,0,0.28)]"
       >
         <div className="space-y-5 pb-1 pt-1">
           <div className="flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 sm:p-4">
@@ -5642,13 +5640,13 @@ function AdminFormModal({ kind, editing, komika, venueHistory, eventVenueHistory
   const closingForm = useRef(false);
   const submitInProgress = useRef(false);
   const originalPoster = (kind === 'event' || kind === 'open-mic') && editing ? String((editing as EventItem | OpenMic).poster ?? '') : '';
-  const nextOpenMicTitle = `OPENMIC SERANG #${venueHistory.length + 1}`;
+  const nextOpenMicTitle = `OPENMIC PANDEGLANG #${venueHistory.length + 1}`;
   const nostalgiaVenueHistory = [...venueHistory]
     .filter((openMic) => openMic.venue.trim().toLocaleLowerCase() === 'nostalgia 0254')
     .sort((first, second) => second.date.localeCompare(first.date));
   const defaultNostalgiaVenue = nostalgiaVenueHistory.find((openMic) => openMic.maps_url?.trim()) ?? nostalgiaVenueHistory[0];
   const defaultOpenMicVenue = defaultNostalgiaVenue?.venue.trim() || 'Nostalgia 0254';
-  const defaultOpenMicLocation = defaultNostalgiaVenue?.location.trim() || 'Kota Serang';
+  const defaultOpenMicLocation = defaultNostalgiaVenue?.location.trim() || 'Kabupaten Pandeglang';
   const defaultOpenMicMapsUrl = defaultNostalgiaVenue?.maps_url?.trim() || '';
   useEffect(() => {
     if (!kind) return;
@@ -5672,11 +5670,11 @@ function AdminFormModal({ kind, editing, komika, venueHistory, eventVenueHistory
       const nextThursday = new Date();
       nextThursday.setDate(nextThursday.getDate() + ((4 - nextThursday.getDay() + 7) % 7 || 7));
       const defaultDate = `${nextThursday.getFullYear()}-${String(nextThursday.getMonth() + 1).padStart(2, '0')}-${String(nextThursday.getDate()).padStart(2, '0')}`;
-      setForm({ title: nextOpenMicTitle, poster: '', date: defaultDate, time: '20:00', venue: defaultOpenMicVenue, location: defaultOpenMicLocation, maps_url: defaultOpenMicMapsUrl, description: 'Open Mic Standupindo Serang adalah ruang terbuka buat siapa saja yang ingin mencoba dan berkembang di dunia stand up comedy.\n\nDi sini, komika bebas mencoba materi baru, mengetes jokes, dan belajar tampil di depan penonton. Kadang lucu, kadang garing, kadang malah lebih banyak heningnya daripada ketawanya. Nggak masalah, namanya juga latihan. Gagal lucu, ketawa sendiri, evaluasi, coba lagi, sampai akhirnya yang ketawa bukan cuma diri sendiri.\n\nBuat masyarakat Kota Serang, Open Mic juga jadi tempat menikmati hiburan, mengenal stand up comedy, dan ikut meramaikan perkembangan komunitas komedi di Kota Serang. Siapa tahu, awalnya cuma datang buat nonton, pulangnya malah kepikiran pengin jadi komika.', capacity: '20', status: 'upcoming', registration_status: 'open', published: 'true' });
+      setForm({ title: nextOpenMicTitle, poster: '', date: defaultDate, time: '20:00', venue: defaultOpenMicVenue, location: defaultOpenMicLocation, maps_url: defaultOpenMicMapsUrl, description: 'Open Mic Standupindo Pandeglang adalah ruang terbuka buat siapa saja yang ingin mencoba dan berkembang di dunia stand up comedy.\n\nDi sini, komika bebas mencoba materi baru, mengetes jokes, dan belajar tampil di depan penonton. Kadang lucu, kadang garing, kadang malah lebih banyak heningnya daripada ketawanya. Nggak masalah, namanya juga latihan. Gagal lucu, ketawa sendiri, evaluasi, coba lagi, sampai akhirnya yang ketawa bukan cuma diri sendiri.\n\nBuat masyarakat Kabupaten Pandeglang, Open Mic juga jadi tempat menikmati hiburan, mengenal stand up comedy, dan ikut meramaikan perkembangan komunitas komedi di Kabupaten Pandeglang. Siapa tahu, awalnya cuma datang buat nonton, pulangnya malah kepikiran pengin jadi komika.', capacity: '20', status: 'upcoming', registration_status: 'open', published: 'true' });
     } else if (kind === 'partner') {
       setForm({ name: '', logo_url: '', website_url: '', contact_name: '', contact_phone: '', internal_pic_komika_id: '', internal_pic_name: '', notes: '', category: 'sponsor', is_published: 'false', is_active: 'true', show_on_home: 'false', show_on_partnership_page: 'false', sort_order: '0' });
     } else {
-      setForm({ title: '', poster: '', date: '', time: '19.00', venue: '', location: 'Serang', maps_url: '', description: '', documentation_photos: '', status: 'upcoming', registration_status: 'closed', published: 'true', ticket_sales_mode: 'free', event_rules: DEFAULT_EVENT_RULES });
+      setForm({ title: '', poster: '', date: '', time: '19.00', venue: '', location: 'Pandeglang', maps_url: '', description: '', documentation_photos: '', status: 'upcoming', registration_status: 'closed', published: 'true', ticket_sales_mode: 'free', event_rules: DEFAULT_EVENT_RULES });
     }
   }, [kind, editing, nextOpenMicTitle, defaultOpenMicVenue, defaultOpenMicLocation, defaultOpenMicMapsUrl]);
 
@@ -5979,7 +5977,7 @@ function AdminFormModal({ kind, editing, komika, venueHistory, eventVenueHistory
                       </span>
                       <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${partnerCategoryOpen ? 'rotate-180 text-blue-700' : ''}`} />
                     </button>
-                    {partnerCategoryOpen && <div className="absolute inset-x-0 top-full z-30 mt-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_30px_rgba(42,15,18,0.16)]" role="listbox" aria-label="Pilih kategori partner">
+                    {partnerCategoryOpen && <div className="absolute inset-x-0 top-full z-30 mt-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.16)]" role="listbox" aria-label="Pilih kategori partner">
                       {(selectOptions.category ?? []).map(([value, label]) => {
                         const selected = form[key] === value;
                         return <button
@@ -6874,7 +6872,7 @@ function SettingsPanel({ settings, onSaved, onNotice }: { settings: SiteSettings
           : <button type="button" onClick={() => setEditing(true)} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-blue-700 shadow-sm transition hover:bg-blue-50" aria-label="Edit pengaturan"><Pencil className="h-4 w-4" /><span>Edit</span></button>}
       />
       <form onSubmit={handleSubmit} className="grid w-full max-w-6xl gap-3 pb-24 xl:grid-cols-2 xl:pb-0">
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(42,15,18,0.04)] sm:p-4">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-4">
           {renderSectionHeading('Identitas Komunitas', 'Nama dan logo yang tampil di website.', Building2, [
             'Logo Utama tampil pada header navigasi, halaman Tentang, Kerja Sama, footer, dan beberapa tampilan dokumentasi atau riwayat.',
             'Nama Komunitas tampil pada halaman Tentang dan Kerja Sama, footer, SEO/judul halaman, serta sebagai teks alternatif logo.',
@@ -6896,7 +6894,7 @@ function SettingsPanel({ settings, onSaved, onNotice }: { settings: SiteSettings
           <div className="mt-3 grid gap-3 sm:grid-cols-2">{renderField(['site_name', 'Nama Komunitas', 'text'])}{renderField(['site_short_name', 'Nama Singkat di Header', 'text'])}</div>
         </section>
 
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(42,15,18,0.04)] sm:p-4 xl:col-span-2">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-4 xl:col-span-2">
           {renderSectionHeading('Kontak WhatsApp', 'Nomor untuk tiap kebutuhan. Gunakan format internasional, contoh: 62812xxxx.', Phone, [
             'Nomor WhatsApp menentukan tujuan tautan chat di fitur terkait. Nomor umum menjadi fallback bila nomor khusus belum diisi.',
             'Kolom nama penanggung jawab saat ini tersimpan di pengaturan, tetapi belum digunakan sebagai nama publik di halaman website.',
@@ -6930,14 +6928,14 @@ function SettingsPanel({ settings, onSaved, onNotice }: { settings: SiteSettings
           </div>
         </section>
 
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(42,15,18,0.04)] sm:p-4">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-4">
           {renderSectionHeading('Sosial Media & Lokasi', 'Link ini tampil pada halaman Kontak, footer, dan profil komunitas.', Share2, [
             'Instagram, TikTok, dan YouTube menentukan tautan ikon media sosial pada halaman Kontak dan footer. Instagram juga dipakai untuk membuka ajakan Follow Instagram.',
             'Alamat Komunitas tampil di halaman Kontak dan footer.',
             'Deskripsi Singkat tampil pada halaman Tentang dan Kontak & Sosial Media.',
           ])}
           <div className="grid gap-3 sm:grid-cols-2">
-            {renderField(['instagram_url', 'Instagram URL', 'text'], <Instagram className="h-4 w-4 text-pink-600" />)}
+            {renderField(['instagram_url', 'Instagram URL / username', 'text'], <Instagram className="h-4 w-4 text-pink-600" />)}
             {renderField(['tiktok_url', 'TikTok URL', 'text'], <TikTokSettingsIcon className="h-4 w-4 text-slate-800" />)}
             {renderField(['youtube_url', 'YouTube URL', 'text'], <Youtube className="h-4 w-4 text-red-600" />)}
             {renderField(['address', 'Alamat Komunitas', 'text'], <MapPin className="h-4 w-4 text-blue-600" />)}
@@ -6945,7 +6943,7 @@ function SettingsPanel({ settings, onSaved, onNotice }: { settings: SiteSettings
           </div>
         </section>
 
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(42,15,18,0.04)] sm:p-4">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-4">
            {renderSectionHeading('Teks Publik', 'Atur teks Banner Home dan footer yang tampil di halaman publik.', MessageCircle, [
              'Judul Banner Home memakai gaya judul besar yang sudah digunakan di halaman utama.',
            'Jika salah satu kolom dikosongkan, website menggunakan teks bawaan atau Deskripsi Singkat sebagai fallback.',
@@ -6957,7 +6955,7 @@ function SettingsPanel({ settings, onSaved, onNotice }: { settings: SiteSettings
            </div>
         </section>
 
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(42,15,18,0.04)] sm:p-4 xl:col-span-2">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-4 xl:col-span-2">
           {renderSectionHeading('Branding & Sejarah Komunitas', 'Atur identitas visual cerita dan sejarah yang tampil di halaman Tentang Komunitas.', Building2, [
             'Judul dan tagline mengatur bagian header cerita dengan gaya visual yang sudah tersedia.',
             'Isi Cerita Komunitas menggunakan satu baris kosong untuk memisahkan paragraf.',
@@ -6970,7 +6968,7 @@ function SettingsPanel({ settings, onSaved, onNotice }: { settings: SiteSettings
           </div>
         </section>
 
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(42,15,18,0.04)] sm:p-4">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-4">
           {renderSectionHeading('Afiliasi', 'Opsional. Tampil sebagai “Bagian Dari” di halaman Kontak dan footer.', Handshake, [
             'Nama organisasi, website, dan logo afiliasi mengatur identitas partner afiliasi yang ditampilkan sebagai “Bagian Dari”.',
             'Afiliasi tampil di halaman Kontak dan footer jika nama, website, serta logo tersedia. Nama dan logo juga dipakai pada tampilan riwayat penampilan member.',
