@@ -1,8 +1,14 @@
+const RESEND_SENDER_DOMAIN = 'standupindopandeglang.com';
+const DEFAULT_RESEND_FROM_EMAIL = `noreply@${RESEND_SENDER_DOMAIN}`;
+
 export function resendFromAddress(): string {
-  const configured = Deno.env.get('RESEND_FROM_EMAIL')?.trim() || 'onboarding@resend.dev';
+  const configured = Deno.env.get('RESEND_FROM_EMAIL')?.trim() || DEFAULT_RESEND_FROM_EMAIL;
 
   if (!/^[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+$/i.test(configured)) {
     throw new Error('RESEND_FROM_EMAIL harus berisi alamat email yang valid.');
+  }
+  if (!configured.toLowerCase().endsWith(`@${RESEND_SENDER_DOMAIN}`)) {
+    throw new Error(`RESEND_FROM_EMAIL harus menggunakan domain ${RESEND_SENDER_DOMAIN}.`);
   }
 
   return `Standupindo Pandeglang <${configured}>`;

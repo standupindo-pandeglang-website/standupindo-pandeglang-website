@@ -3073,3 +3073,16 @@
     display: none;
   }
 }
+
+@media (max-width: 767px) {
+  html {
+    touch-action: pan-x pan-y;
+  }
+
+  input,
+  select,
+  textarea,
+  [contenteditable="true"] {
+    font-size: 16px !important;
+  }
+}
