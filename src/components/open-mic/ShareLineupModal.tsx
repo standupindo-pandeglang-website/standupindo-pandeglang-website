@@ -5,10 +5,10 @@ import { formatDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { Modal } from '@/components/ui/Modal';
 
-type SharePerformer = Pick<OpenMicRegistration, 'id' | 'komika_id' | 'stage_name' | 'instagram' | 'community'>;
+type SharePerformer = Pick<OpenMicRegistration, 'id' | 'komika_id' | 'stage_name' | 'instagram' | 'community'> & { role: 'mc' | 'komika' };
 type LineupPerformer = SharePerformer & { photo: string | null };
 type GeneratedPage = { blob: Blob; url: string };
-type CanvasLineup = { stageName: string; instagram: string; community: string; photo: HTMLImageElement | null; nameLines: string[]; height: number };
+type CanvasLineup = { stageName: string; instagram: string; community: string; role: SharePerformer['role']; photo: HTMLImageElement | null; nameLines: string[]; height: number };
 
 interface ShareLineupModalProps {
   open: boolean;
@@ -215,7 +215,7 @@ function preparePerformers(context: CanvasRenderingContext2D, performers: Lineup
     const community = performer.community?.trim() || '';
     const nameLines = wrapText(context, stageName, 300, NAME_FONT);
     const height = Math.max(108, 30 + nameLines.length * 30 + 48);
-    return { stageName, instagram, community, photo: photos.get(performer.id) ?? null, nameLines, height };
+    return { stageName, instagram, community, role: performer.role, photo: photos.get(performer.id) ?? null, nameLines, height };
   });
 }
 
@@ -336,6 +336,16 @@ function drawPerformerCard(context: CanvasRenderingContext2D, performer: CanvasL
   context.font = '800 18px Arial, sans-serif';
   context.textAlign = 'center';
   context.fillText(String(number).padStart(2, '0'), x + width - 36, y + 37);
+  if (performer.role === 'mc') {
+    const badgeWidth = 56;
+    const badgeX = x + width - 60 - 12 - badgeWidth;
+    context.fillStyle = '#D4A72C';
+    roundedRect(context, badgeX, y + 12, badgeWidth, 36, 18);
+    context.fill();
+    context.fillStyle = '#18181B';
+    context.font = '800 17px Arial, sans-serif';
+    context.fillText('MC', badgeX + badgeWidth / 2, y + 36);
+  }
   context.textAlign = 'left';
   context.fillStyle = '#18181B';
   context.font = `700 ${nameFontSize}px Arial, sans-serif`;
@@ -362,7 +372,7 @@ async function createLineupImages(
   performers: SharePerformer[],
   branding: { siteLogo: string | null; affiliationLogo: string | null | undefined },
 ): Promise<Blob[]> {
-  if (performers.length === 0) throw new Error('Belum ada komika yang ditandai benar-benar tampil di Open Mic ini.');
+  if (performers.length === 0) throw new Error('Belum ada komika atau MC yang tercatat di Open Mic ini.');
   const memberIds = [...new Set(performers.map((performer) => performer.komika_id).filter((id): id is string => Boolean(id)))];
   let memberPhotos = new Map<string, string>();
   if (memberIds.length > 0) {
@@ -421,8 +431,8 @@ async function createLineupImages(
     context.fillStyle = '#18181B';
     context.font = '800 30px Arial, sans-serif';
     context.textAlign = 'left';
-    context.fillText(`LIST LINEUP KOMIKA OPEN MIC · ${pageIndex + 1}/${pages.length}`, 132, 541);
-    const countLabel = `TOTAL ${prepared.length} KOMIKA`;
+    context.fillText(`LINEUP KOMIKA & MC OPEN MIC · ${pageIndex + 1}/${pages.length}`, 132, 541);
+    const countLabel = `TOTAL ${prepared.length} ORANG`;
     context.font = '800 18px Arial, sans-serif';
     const badgeWidth = Math.max(168, context.measureText(countLabel).width + 38);
     context.fillStyle = 'rgba(255,247,219,0.9)';

@@ -20,7 +20,7 @@ export default async function handler(request, response) {
   }
 
   const protocol = String(request.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
-  const host = String(request.headers['x-forwarded-host'] || request.headers.host || 'localhost').split(',')[0].trim();
+  const host = String(request.headers['x-forwarded-host'] || request.headers.host || 'standupindopandeglang.com').split(',')[0].trim();
   const origin = `${protocol}://${host}`;
   const canonicalUrl = new URL(`/komika/${encodeURIComponent(slug)}`, origin).toString();
   let profile = null;

@@ -148,9 +148,8 @@ export async function createETicketPdfDocument({
     doc.setFontSize(8);
     const brandTextX = margin + 9;
     doc.setTextColor(255, 255, 255);
-    doc.text('STANDUPINDO', brandTextX, 10);
-    doc.setTextColor(255, 255, 255);
-    doc.text('PANDEGLANG', brandTextX + doc.getTextWidth('STANDUPINDO '), 10);
+    doc.text('STANDUPINDO', brandTextX, 6.5);
+    doc.text('PANDEGLANG', brandTextX, 10.5);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
     doc.setTextColor(...BRAND_GOLD);

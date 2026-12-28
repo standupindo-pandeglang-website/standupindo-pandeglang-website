@@ -91,8 +91,16 @@ export function OpenMicDetailPage({ router, slug, showFloatingRegister = false, 
       stage_name: host.stage_name,
       instagram: host.instagram,
       community: host.community,
+      role: 'mc' as const,
     })),
-    ...confirmed.map(({ id, komika_id, stage_name, instagram, community }) => ({ id, komika_id, stage_name, instagram, community })),
+    ...confirmed.map(({ id, komika_id, stage_name, instagram, community }) => ({
+      id,
+      komika_id,
+      stage_name,
+      instagram,
+      community,
+      role: 'komika' as const,
+    })),
   ], [confirmed, hostRows]);
 
   useEffect(() => {

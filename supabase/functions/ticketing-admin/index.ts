@@ -74,9 +74,7 @@ function hasRole(metadata: Record<string, unknown> | undefined, role: string) {
 function getTicketPageUrl(originHeader: string | null) {
   if (!originHeader) return null;
   try {
-    const origin = new URL(originHeader);
-    if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password) return null;
-    return new URL('/tiket', origin.origin).toString();
+    return new URL('/tiket', publicSiteUrl(originHeader)).toString();
   } catch {
     return null;
   }

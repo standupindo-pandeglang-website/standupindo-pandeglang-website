@@ -992,6 +992,7 @@
 
   .mobile-bottom-nav {
     pointer-events: none;
+    transform: translate3d(0, var(--mobile-nav-keyboard-offset, 0px), 0);
   }
 
   .mobile-bottom-nav__safe-area {
